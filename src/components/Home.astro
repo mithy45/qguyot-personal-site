@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getCollection } from "astro:content";
 import { content, localizedUrl, type Lang } from "../i18n/content";
-import { companies, school } from "../data/credentials";
+import { companies } from "../data/credentials";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -47,11 +47,6 @@ const pageTitle = lang === "en"
             <img src={`${base}${c.badge}`} alt={c.alt} title={c.alt} class="cert-badge-img" loading="lazy" />
           ))}
         </div>
-      </div>
-      <div class="hero-cred-group hero-cred-school">
-        <a href={school.url} target="_blank" rel="noopener" class="school-logo-link" title={school.name}>
-          <img src={`${base}${school.logo}`} alt={school.name} class="school-logo" loading="lazy" />
-        </a>
       </div>
     </div>
   </section>
