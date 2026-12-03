@@ -55,9 +55,16 @@ const pageTitle = lang === "en"
   <div class="logo-bar">
     <div class="marquee">
       <div class="marquee-track">
-        {[...companies, ...companies, ...companies, ...companies, ...companies, ...companies].map((c) => (
+        {[...companies, ...companies, ...companies].map((c) => (
           <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
             <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
+          </a>
+        ))}
+      </div>
+      <div class="marquee-track" aria-hidden="true">
+        {[...companies, ...companies, ...companies].map((c) => (
+          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" tabindex="-1">
+            <img src={`${base}${c.logo}`} alt="" class="company-logo" loading="lazy" />
           </a>
         ))}
       </div>
