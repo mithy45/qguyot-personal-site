@@ -190,6 +190,42 @@ p.lede {
 #hero p:last-child { color: var(--muted); font-size: 0.98rem; }
 .muted { color: var(--muted); }
 
+/* ---------- capabilities (what I do) ---------- */
+.section-lede {
+  color: var(--muted);
+  font-size: 1.05rem;
+  margin: -8px 0 32px;
+}
+.cap-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cap {
+  background: var(--surface);
+  padding: 28px 26px;
+  transition: background 0.16s ease;
+}
+.cap:hover { background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+.cap-num {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  margin-bottom: 14px;
+}
+.cap-body h3 { font-size: 1.18rem; margin-bottom: 10px; }
+.cap-body p { margin: 0; }
+
+@media (max-width: 640px) {
+  .cap-list { grid-template-columns: 1fr; }
+  .cap { padding: 24px 22px; }
+}
+
 /* ---------- cards ---------- */
 .card-list {
   display: grid;

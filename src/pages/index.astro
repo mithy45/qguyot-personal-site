@@ -7,16 +7,23 @@ const base = import.meta.env.BASE_URL;
 const posts = (await getCollection("posts")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const latestPosts = posts.slice(0, 3);
 
-const coreStack = ["BigQuery", "Airflow / Cloud Composer", "Dataform", "Dataflow (Apache Beam)"];
-const alsoStack = ["Java", "Python", "SQL", "Terraform", "Cloud Run", "Cucumber", "CI/CD", "Angular", "Flask"];
-
-const expertise = [
-  { title: "Data Engineering", body: "Conception et développement de pipelines de données fiables, de l'ingestion au calcul d'indicateurs métiers." },
-  { title: "Orchestration", body: "Airflow / Cloud Composer, automatisation et standardisation des workflows (y compris génération de DAGs par configuration)." },
-  { title: "Modernisation", body: "Migration et évolution d'architectures Data — par exemple du SQL exécuté dans BigQuery vers Dataform." },
-  { title: "Industrialisation", body: "Librairies et composants réutilisables, standardisation des pratiques de développement Data d'une équipe." },
-  { title: "Cloud & Infra", body: "GCP de bout en bout, infrastructure en Terraform, CI/CD." },
-  { title: "Qualité", body: "Tests d'intégration et de non-régression, supervision et fiabilisation des traitements." },
+const capabilities = [
+  {
+    title: "Patterns data en self-service",
+    body: "Je conçois et architecture des patterns que les équipes produit réutilisent en autonomie. Exemple : une librairie Airflow qui génère un DAG complet à partir d'un simple repository de configuration — un repo = un usage d'un pattern. Les équipes livrent leurs flux sans réécrire la plomberie, et la standardisation est garantie par construction.",
+  },
+  {
+    title: "Migrations & modernisation",
+    body: "Déplacer une stack ou une fleet de pipelines un pas à la fois, tests d'abord, l'ancien et le nouveau côte à côte. Du SQL exécuté dans BigQuery vers Dataform, de pipelines Airflow vers une architecture standardisée compatible Airflow 3.",
+  },
+  {
+    title: "Plateformes de données orientées événements",
+    body: "Ingestion continue et traitements à l'échelle : capture de changements (CDC) avec Datastream, pipelines batch et streaming en Java / Apache Beam sur Dataflow, historique conservé et rejouable dans BigQuery.",
+  },
+  {
+    title: "Orchestration & fiabilité",
+    body: "Des traitements longs comme du code : Cloud Composer orchestrant Dataform, Cloud Run Jobs et Dataflow, avec tests d'intégration et de non-régression (Cucumber), supervision et reprise. L'objectif : des chaînes qui tournent sans surveillance.",
+  },
 ];
 
 const certifications = [
@@ -92,20 +99,16 @@ const education = [
 
   <section id="expertise">
     <div class="section-number">01 / 05</div>
-    <h2>Expertise</h2>
-    <p class="muted">Stack principale au quotidien :</p>
-    <div class="tag-list">
-      {coreStack.map((t) => <span class="tag tag-core">{t}</span>)}
-    </div>
-    <p class="muted" style="margin-top:20px">Et aussi :</p>
-    <div class="tag-list">
-      {alsoStack.map((t) => <span class="tag">{t}</span>)}
-    </div>
-    <div class="card-list" style="margin-top:32px">
-      {expertise.map((e) => (
-        <div class="card">
-          <h3>{e.title}</h3>
-          <p class="muted">{e.body}</p>
+    <h2>Ce que je fais</h2>
+    <p class="section-lede">Là où je suis le plus utile.</p>
+    <div class="cap-list">
+      {capabilities.map((c, i) => (
+        <div class="cap">
+          <div class="cap-num">{String(i + 1).padStart(2, "0")} / {String(capabilities.length).padStart(2, "0")}</div>
+          <div class="cap-body">
+            <h3>{c.title}</h3>
+            <p class="muted">{c.body}</p>
+          </div>
         </div>
       ))}
     </div>
