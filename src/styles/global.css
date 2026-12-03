@@ -285,13 +285,17 @@ p.lede {
 }
 .tag-sm { padding: 2px 9px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
 
-/* ---------- hero certifications row ---------- */
-.hero-certs {
+/* ---------- hero credentials row (certs + school) ---------- */
+.hero-cred {
   margin-top: 36px;
   padding-top: 28px;
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 36px 56px;
+  align-items: flex-start;
 }
-.hero-certs-label {
+.hero-cred-label {
   display: block;
   font-size: 12px;
   font-weight: 600;
@@ -307,16 +311,47 @@ p.lede {
   align-items: flex-start;
 }
 .cert-badge-img {
-  height: 104px;
+  height: 92px;
   width: auto;
   transition: transform 0.16s ease;
 }
 .cert-badge-img:hover { transform: translateY(-3px); }
+.school-logo { height: 52px; width: auto; }
+.school-logo-link { display: inline-flex; align-items: center; height: 92px; }
 
 @media (max-width: 560px) {
-  .cert-badges { gap: 14px; justify-content: space-between; }
-  .cert-badge-img { height: 84px; }
+  .cert-badges { gap: 14px; }
+  .cert-badge-img { height: 76px; }
 }
+
+/* ---------- company logo wall ---------- */
+.logo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.logo-wall-item {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  padding: 32px 24px;
+  min-height: 108px;
+  transition: background 0.16s ease;
+}
+.logo-wall-item:hover { background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+.company-logo {
+  max-height: 44px;
+  max-width: 100%;
+  width: auto;
+  opacity: 0.85;
+  filter: grayscale(100%);
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+.logo-wall-item:hover .company-logo { opacity: 1; filter: grayscale(0%); }
 
 /* ---------- experience ---------- */
 .exp-list { display: flex; flex-direction: column; gap: 10px; }

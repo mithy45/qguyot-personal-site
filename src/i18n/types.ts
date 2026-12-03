@@ -2,17 +2,6 @@ export type Lang = "en" | "fr";
 
 export type Capability = { title: string; body: string };
 
-export type Experience = {
-  company: string;
-  role: string;
-  contract: string;
-  period: string;
-  location: string;
-  bullets: string[];
-};
-
-export type Education = { school: string; degree: string; period: string };
-
 export type Certification = { badge: string; alt: string };
 
 export type Content = {
@@ -34,8 +23,6 @@ export type Content = {
   };
   capabilities: Capability[];
   certifications: Certification[];
-  experiences: Experience[];
-  education: Education[];
   about: {
     title: string;
     lede: string;
