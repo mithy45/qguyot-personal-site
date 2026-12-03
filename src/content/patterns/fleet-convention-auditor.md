@@ -22,4 +22,4 @@ Les écarts de convention sont détectés avant qu'ils ne bloquent une pipeline 
 
 ---
 
-Code générique complet (dépendances standard Python uniquement, fixtures incluses) : [fleet-convention-auditor sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/fleet-convention-auditor)
+Code générique complet (dépendances standard Python uniquement, fixtures incluses) : [fleet-convention-auditor sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/fleet-convention-auditor)

@@ -22,4 +22,4 @@ Un audit qui prenait des heures de clone devient une poignée d'appels API, et l
 
 ---
 
-Code générique complet (API simulée en fixture, aucun token requis) : [zero-clone-fleet-scanner sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/zero-clone-fleet-scanner)
+Code générique complet (API simulée en fixture, aucun token requis) : [zero-clone-fleet-scanner sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/zero-clone-fleet-scanner)

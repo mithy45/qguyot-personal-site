@@ -22,4 +22,4 @@ Une analyse d'impact devient une commande plutôt qu'une réunion de "qui pense 
 
 ---
 
-Code générique complet (graphe + fixtures de code incluses) : [change-impact-mapper sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/change-impact-mapper)
+Code générique complet (graphe + fixtures de code incluses) : [change-impact-mapper sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/change-impact-mapper)

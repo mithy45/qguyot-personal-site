@@ -22,4 +22,4 @@ Revenir sur un push de bot mal ciblé devient une opération automatique et sûr
 
 ---
 
-Code générique complet (fixtures avant/après incluses) : [template-drift-cleaner sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/template-drift-cleaner)
+Code générique complet (fixtures avant/après incluses) : [template-drift-cleaner sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/template-drift-cleaner)

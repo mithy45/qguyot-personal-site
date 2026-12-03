@@ -17,4 +17,4 @@ Ce sont des problèmes génériques. La solution concrète, elle, ne l'est jamai
 
 Chaque pattern est autonome : un README (problème → approche → résultat), un script qui tourne vraiment sur des fixtures factices, zéro dépendance externe.
 
-Le détail de chaque pattern est sur ce site, dans [Patterns](/patterns). Le code est sur GitHub : [TODO: lien repo une fois publié].
+Le détail de chaque pattern est sur ce site, dans [Patterns](/qguyot-personal-site/patterns). Le code est sur GitHub : [qguyot-fleet-agents-toolkit](https://github.com/mithy45/qguyot-fleet-agents-toolkit).

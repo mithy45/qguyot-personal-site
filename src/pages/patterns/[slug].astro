@@ -12,11 +12,13 @@ export async function getStaticPaths() {
 
 const { pattern } = Astro.props;
 const { Content } = await render(pattern);
+
+const base = import.meta.env.BASE_URL;
 ---
 
-<BaseLayout title={`${pattern.data.title} — TODO: Ton nom`} description={pattern.data.summary}>
+<BaseLayout title={`${pattern.data.title} — Quentin Guyot`} description={pattern.data.summary}>
   <article>
-    <div class="section-number"><a href="/patterns">← Tous les patterns</a></div>
+    <div class="section-number"><a href={`${base}patterns`}>← Tous les patterns</a></div>
     <h1>{pattern.data.title}</h1>
     <p class="lede">{pattern.data.summary}</p>
     <Content />

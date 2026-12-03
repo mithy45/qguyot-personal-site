@@ -22,4 +22,4 @@ Une migration de stack est validée sur ce qu'elle répond réellement, pas seul
 
 ---
 
-Code générique complet (une régression volontaire est incluse dans la démo pour montrer le rapport en action) : [behavior-pinning-migration-agent sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/behavior-pinning-migration-agent)
+Code générique complet (une régression volontaire est incluse dans la démo pour montrer le rapport en action) : [behavior-pinning-migration-agent sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/behavior-pinning-migration-agent)

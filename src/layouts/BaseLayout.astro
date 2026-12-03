@@ -7,6 +7,8 @@ interface Props {
 }
 
 const { title, description = "Ingénieur logiciel — patterns de gouvernance agentique pour fleets de repos." } = Astro.props;
+
+const base = import.meta.env.BASE_URL;
 ---
 
 <!doctype html>
@@ -16,17 +18,17 @@ const { title, description = "Ingénieur logiciel — patterns de gouvernance ag
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" href={`${base}favicon.svg`} />
   </head>
   <body>
     <header class="site-header">
       <div class="wrap">
-        <a class="logo" href="/">TODO: Ton nom</a>
+        <a class="logo" href={base}>Quentin Guyot</a>
         <nav>
-          <a href="/#patterns">Patterns</a>
-          <a href="/blog">Blog</a>
-          <a href="/about">À propos</a>
-          <a href="/#contact">Contact</a>
+          <a href={`${base}#patterns`}>Patterns</a>
+          <a href={`${base}blog`}>Blog</a>
+          <a href={`${base}about`}>À propos</a>
+          <a href={`${base}#contact`}>Contact</a>
         </nav>
       </div>
     </header>
@@ -35,7 +37,7 @@ const { title, description = "Ingénieur logiciel — patterns de gouvernance ag
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <p>© {new Date().getFullYear()} — TODO: Ton nom. <a href="https://github.com/TODO-username">GitHub</a> · <a href="https://www.linkedin.com/in/TODO-username/">LinkedIn</a></p>
+        <p>© {new Date().getFullYear()} — Quentin Guyot. <a href="https://github.com/mithy45">GitHub</a> · <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a></p>
       </div>
     </footer>
   </body>

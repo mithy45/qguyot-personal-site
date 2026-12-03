@@ -1,9 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// TODO once the GitHub account/repo name is known:
-// - set `site` to "https://<username>.github.io" (or your custom domain)
-// - if this deploys as a *project* page (repo name != <username>.github.io),
-//   also set `base: "/<repo-name>"`
+// Deployed as a GitHub Pages *project* page under the mithy45 account.
+// If you later move to a custom domain, set `site` to it and remove `base`.
 // https://astro.build/config
-export default defineConfig({});
+export default defineConfig({
+  site: 'https://mithy45.github.io',
+  base: '/qguyot-personal-site/',
+});

@@ -5,9 +5,11 @@ import { getCollection } from "astro:content";
 const patterns = (await getCollection("patterns")).sort((a, b) => a.data.order - b.data.order);
 const posts = (await getCollection("posts")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const latestPosts = posts.slice(0, 3);
+
+const base = import.meta.env.BASE_URL;
 ---
 
-<BaseLayout title="TODO: Ton nom — Ingénieur logiciel">
+<BaseLayout title="Quentin Guyot — Ingénieur logiciel">
   <section id="hero">
     <div class="section-number">01 / 05</div>
     <h1>TODO: une phrase qui dit ce que tu fais, pas ton titre de poste.</h1>
@@ -18,7 +20,7 @@ const latestPosts = posts.slice(0, 3);
     </p>
     <p>
       <a href="#patterns">Voir les patterns ↓</a> ·
-      <a href="https://github.com/TODO-username/fleet-agents-toolkit">Code sur GitHub</a>
+      <a href="https://github.com/mithy45/qguyot-fleet-agents-toolkit">Code sur GitHub</a>
     </p>
   </section>
 
@@ -48,7 +50,7 @@ const latestPosts = posts.slice(0, 3);
     <div class="card-list">
       {patterns.map((pattern) => (
         <div class="card">
-          <h3><a href={`/patterns/${pattern.id}`}>{pattern.data.title}</a></h3>
+          <h3><a href={`${base}patterns/${pattern.id}`}>{pattern.data.title}</a></h3>
           <p class="muted">{pattern.data.summary}</p>
         </div>
       ))}
@@ -62,7 +64,7 @@ const latestPosts = posts.slice(0, 3);
       {latestPosts.map((post) => (
         <div class="card">
           <div class="meta">{post.data.date.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}</div>
-          <h3><a href={`/blog/${post.id}`}>{post.data.title}</a></h3>
+          <h3><a href={`${base}blog/${post.id}`}>{post.data.title}</a></h3>
           <p class="muted">{post.data.summary}</p>
         </div>
       ))}
@@ -74,8 +76,8 @@ const latestPosts = posts.slice(0, 3);
     <h2>Contact</h2>
     <p>TODO: comment te contacter — email, lien de prise de rendez-vous, etc.</p>
     <p>
-      <a href="https://www.linkedin.com/in/TODO-username/">LinkedIn</a> ·
-      <a href="https://github.com/TODO-username">GitHub</a>
+      <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a> ·
+      <a href="https://github.com/mithy45">GitHub</a>
     </p>
   </section>
 </BaseLayout>

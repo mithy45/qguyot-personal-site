@@ -22,4 +22,4 @@ Une montée de version fleet-wide devient une séquence de vagues contrôlées a
 
 ---
 
-Code générique complet (planification uniquement, aucune application réelle) : [fleet-upgrade-orchestrator sur GitHub](https://github.com/TODO-username/fleet-agents-toolkit/tree/main/fleet-upgrade-orchestrator)
+Code générique complet (planification uniquement, aucune application réelle) : [fleet-upgrade-orchestrator sur GitHub](https://github.com/mithy45/qguyot-fleet-agents-toolkit/tree/main/fleet-upgrade-orchestrator)
