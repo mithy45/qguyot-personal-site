@@ -42,9 +42,9 @@ export const fr: Content = {
     },
   ],
   certifications: [
-    "Professional Cloud Architect",
-    "Professional Data Engineer",
-    "Associate Cloud Engineer",
+    { badge: "certs/professional-cloud-architect.svg", alt: "Google Cloud — Professional Cloud Architect" },
+    { badge: "certs/professional-data-engineer.svg", alt: "Google Cloud — Professional Data Engineer" },
+    { badge: "certs/associate-cloud-engineer.svg", alt: "Google Cloud — Associate Cloud Engineer" },
   ],
   experiences: [
     {

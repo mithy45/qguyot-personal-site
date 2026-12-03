@@ -38,10 +38,18 @@ const pageTitle = lang === "en"
         </p>
       </div>
     </div>
+    <div class="hero-certs">
+      <span class="hero-certs-label">{t.sections.certificationsTitle}</span>
+      <div class="cert-badges">
+        {t.certifications.map((c) => (
+          <img src={`${base}${c.badge}`} alt={c.alt} title={c.alt} class="cert-badge-img" loading="lazy" />
+        ))}
+      </div>
+    </div>
   </section>
 
   <section id="expertise">
-    <div class="section-number">01 / 05</div>
+    <div class="section-number">01 / 04</div>
     <h2>{t.sections.whatIDoTitle}</h2>
     <p class="section-lede">{t.sections.whatIDoLede}</p>
     <div class="cap-list">
@@ -58,21 +66,8 @@ const pageTitle = lang === "en"
     </div>
   </section>
 
-  <section id="certifications">
-    <div class="section-number">02 / 05</div>
-    <h2>{t.sections.certificationsTitle}</h2>
-    <div class="cert-grid">
-      {t.certifications.map((c) => (
-        <div class="cert">
-          <span class="cert-badge">GCP</span>
-          <span>{c}</span>
-        </div>
-      ))}
-    </div>
-  </section>
-
   <section id="experience">
-    <div class="section-number">03 / 05</div>
+    <div class="section-number">02 / 04</div>
     <h2>{t.sections.experienceTitle}</h2>
     <div class="exp-list">
       {t.experiences.map((x) => (
@@ -103,7 +98,7 @@ const pageTitle = lang === "en"
   </section>
 
   <section id="blog">
-    <div class="section-number">04 / 05</div>
+    <div class="section-number">03 / 04</div>
     <h2>{t.sections.blogTitle}</h2>
     {latestPosts.length === 0 ? (
       <p class="muted">{t.sections.blogEmpty}</p>
@@ -124,7 +119,7 @@ const pageTitle = lang === "en"
   </section>
 
   <section id="contact">
-    <div class="section-number">05 / 05</div>
+    <div class="section-number">04 / 04</div>
     <h2>{t.sections.contactTitle}</h2>
     <p class="muted">{t.sections.contactBody}</p>
     <p>

@@ -13,6 +13,8 @@ export type Experience = {
 
 export type Education = { school: string; degree: string; period: string };
 
+export type Certification = { badge: string; alt: string };
+
 export type Content = {
   htmlLang: string;
   metaDescription: string;
@@ -31,7 +33,7 @@ export type Content = {
     contactBody: string;
   };
   capabilities: Capability[];
-  certifications: string[];
+  certifications: Certification[];
   experiences: Experience[];
   education: Education[];
   about: {
