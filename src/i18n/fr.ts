@@ -12,9 +12,9 @@ export const fr: Content = {
     cta2: "LinkedIn",
   },
   sections: {
-    whatIDoTitle: "Ce que je fais",
-    whatIDoLede: "Là où je suis le plus utile.",
-    capLink: "Voir en pratique →",
+    whatIDoTitle: "Mon expertise",
+    whatIDoLede: "Le travail que je fais le mieux.",
+    capLink: "Concrètement →",
     certificationsTitle: "Certifications",
     experienceTitle: "Expériences",
     educationTitle: "Formation",

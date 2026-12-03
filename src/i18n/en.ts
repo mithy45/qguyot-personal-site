@@ -3,7 +3,7 @@ import type { Content } from "./types";
 export const en: Content = {
   htmlLang: "en",
   metaDescription: "Quentin Guyot — Data Architect & Data Engineer GCP, 3x GCP Certified.",
-  nav: { whatIDo: "What I do", experience: "Experience", blog: "Blog", about: "About", contact: "Contact" },
+  nav: { whatIDo: "Expertise", experience: "Experience", blog: "Blog", about: "About", contact: "Contact" },
   hero: {
     kicker: "Data Architect · Data Engineer · GCP · Paris",
     title: "Reliable, automated, maintainable data pipelines.",
@@ -12,9 +12,9 @@ export const en: Content = {
     cta2: "LinkedIn",
   },
   sections: {
-    whatIDoTitle: "What I do",
-    whatIDoLede: "Where I'm most useful.",
-    capLink: "See it in practice →",
+    whatIDoTitle: "My focus",
+    whatIDoLede: "The work I do best.",
+    capLink: "Concretely →",
     certificationsTitle: "Certifications",
     experienceTitle: "Experience",
     educationTitle: "Education",
