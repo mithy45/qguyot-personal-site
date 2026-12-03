@@ -117,16 +117,12 @@ const pageTitle = lang === "en"
         {t.timeline.map((e) => (
           <div class="tl-entry">
             <span class="tl-period">{e.period}</span>
-            <div class="tl-head">
-              <h3 class="tl-company">{e.company}</h3>
-              {e.clientLogo && (
-                <span class="tl-client">
-                  <img src={`${base}${e.clientLogo}`} alt={e.clientName} title={e.clientName} class="tl-client-logo" loading="lazy" />
-                </span>
-              )}
-            </div>
+            <h3 class="tl-company">{e.company}</h3>
             <span class="tl-role">{e.role}</span>
             <p class="muted">{e.description}</p>
+            {e.clientLogo && (
+              <img src={`${base}${e.clientLogo}`} alt={e.clientName} title={e.clientName} class="tl-client-logo" loading="lazy" />
+            )}
           </div>
         ))}
       </div>

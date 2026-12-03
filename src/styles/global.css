@@ -399,8 +399,10 @@ p.lede {
 }
 .marquee-item:hover { transform: translateY(-2px); }
 .company-logo {
-  height: 50px;
+  max-height: 46px;
+  max-width: 190px;
   width: auto;
+  height: auto;
   object-fit: contain;
 }
 
@@ -481,17 +483,8 @@ p.lede {
   color: var(--muted);
   margin-bottom: 4px;
 }
-.tl-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 2px; }
-.tl-company { margin: 0; font-size: 1.25rem; }
-.tl-client {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  background: #f5f6f8;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-}
-.tl-client-logo { height: 15px; width: auto; display: block; }
+.tl-company { margin: 0 0 2px; font-size: 1.25rem; }
+.tl-client-logo { display: block; height: 18px; width: auto; margin-top: 12px; }
 .tl-role { display: block; color: var(--accent); font-weight: 600; font-size: 0.98rem; margin-bottom: 8px; }
 .tl-entry p.muted { margin: 0; font-size: 0.98rem; }
 
