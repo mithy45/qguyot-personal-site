@@ -3,9 +3,9 @@
 export type LogoItem = { name: string; logo: string; url?: string };
 
 export const companies: LogoItem[] = [
-  { name: "SFEIR", logo: "logos/sfeir.svg", url: "https://www.sfeir.com/" },
-  { name: "Devoteam", logo: "logos/devoteam.svg", url: "https://www.devoteam.com/" },
-  { name: "Veolia", logo: "logos/veolia.svg", url: "https://www.veolia.com/" },
+  { name: "SFEIR", logo: "logos/sfeir.webp", url: "https://www.sfeir.com/" },
+  { name: "Devoteam", logo: "logos/devoteam.png", url: "https://www.devoteam.com/" },
+  { name: "Veolia", logo: "logos/veolia.jpg", url: "https://www.veolia.com/" },
 ];
 
-export const school: LogoItem = { name: "EPITA", logo: "logos/epita.svg", url: "https://www.epita.fr/" };
+export const school: LogoItem = { name: "EPITA", logo: "logos/epita.png", url: "https://www.epita.fr/" };
