@@ -103,8 +103,31 @@ const pageTitle = lang === "en"
     )}
   </section>
 
+  <section id="about">
+    <div class="section-number">04 / 05</div>
+    <div class="about-grid">
+      <div class="about-text">
+        <h2>{t.about.title}</h2>
+        <p class="about-tagline">{t.about.tagline}</p>
+        <p class="muted">{t.about.p1}</p>
+        <p class="muted" set:html={t.about.p2Html} />
+        <p class="muted">{t.about.closing}</p>
+      </div>
+      <div class="about-timeline">
+        {t.timeline.map((e) => (
+          <div class="tl-entry">
+            <span class="tl-period">{e.period}</span>
+            <h3 class="tl-company">{e.company}</h3>
+            <span class="tl-role">{e.role}</span>
+            <p class="muted">{e.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <section id="contact">
-    <div class="section-number">04 / 04</div>
+    <div class="section-number">05 / 05</div>
     <h2>{t.sections.contactTitle}</h2>
     <p class="muted">{t.sections.contactBody}</p>
     <p>

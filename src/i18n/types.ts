@@ -4,6 +4,8 @@ export type Capability = { title: string; body: string };
 
 export type Certification = { badge: string; alt: string };
 
+export type TimelineEntry = { period: string; company: string; role: string; description: string };
+
 export type Content = {
   htmlLang: string;
   metaDescription: string;
@@ -25,14 +27,12 @@ export type Content = {
   certifications: Certification[];
   about: {
     title: string;
-    lede: string;
+    tagline: string;
     p1: string;
     p2Html: string;
-    whatTitle: string;
-    whatList: string[];
     closing: string;
-    linkBackground: string;
   };
+  timeline: TimelineEntry[];
   blog: { title: string; heading: string; lede: string; back: string };
   footer: string;
 };
