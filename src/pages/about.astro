@@ -1,27 +1,52 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title="À propos — Quentin Guyot">
   <section>
     <div class="section-number">À propos</div>
     <h1>Quentin Guyot</h1>
-    <div class="todo">
-      Remplace cette page par ta vraie bio : parcours, rôle actuel ("dans la société
-      dans laquelle je travaille" si tu restes anonymisé), ce que tu construis au
-      quotidien. Pas de chiffres ou dates inventés ici — complète-les toi-même.
-    </div>
+    <p class="lede">
+      Ingénieur logiciel. Je travaille sur ce qui tient une fleet de repos debout à l'échelle :
+      conventions, migrations, montées de version, analyse d'impact — les problèmes qui
+      n'apparaissent que quand on gère des dizaines de dépôts à la fois.
+    </p>
+    <p class="muted">
+      Dans la société dans laquelle je travaille, une partie de mon quotidien consiste à
+      transformer des gestes manuels qui ne passent pas l'échelle en agents vérifiables,
+      réutilisables d'un dépôt à l'autre. J'en ai réécrit plusieurs de zéro, en versions
+      génériques, pour les partager — c'est l'objet des <a href={`${base}patterns`}>patterns</a>.
+    </p>
 
     <h2>Parcours</h2>
-    <div class="todo">
-      Timeline des postes / entreprises (ordre antéchronologique), façon vspiewak.com.
-      Ex: 20XX–présent — TODO poste, TODO contexte.
-    </div>
+    <p class="muted">
+      <!-- À compléter avec tes vraies dates, postes et contextes (ordre antéchronologique). -->
+      <strong>[année] – aujourd'hui</strong> — [Poste] · [contexte en une ligne]<br />
+      <strong>[année] – [année]</strong> — [Poste] · [contexte en une ligne]<br />
+      <strong>[année] – [année]</strong> — [Poste] · [contexte en une ligne]
+    </p>
 
     <h2>Ce que je fais</h2>
     <p class="muted">
-      TODO: 2-3 paragraphes sur l'approche — agents de gouvernance, patterns
-      réutilisables, ce que tu publies dans <a href="/patterns">Patterns</a>.
+      Je pars du principe qu'un standard doit s'exprimer une seule fois, de façon
+      déclarative, plutôt que d'être recopié dans chaque dépôt où il finit par dériver.
+      À partir de là, je construis des agents qui appliquent ou vérifient ce standard
+      sur toute une fleet : audit de conventions, nettoyage du bruit qu'un outil central
+      pousse là où il ne faut pas, cartographie de l'impact d'un changement de schéma avant
+      qu'il ne surprenne quelqu'un.
+    </p>
+    <p class="muted">
+      Deux règles guident ces agents. La preuve plutôt que l'intuition : un rapport
+      d'impact ou de migration pointe la ligne exacte, pas une estimation. Et un plan avant
+      une action : tout ce qui touche à une fleet entière propose d'abord un plan vérifiable,
+      promu par vagues, jamais un big-bang silencieux.
+    </p>
+    <p class="muted">
+      Le détail concret, problème par problème, est dans les
+      <a href={`${base}patterns`}>patterns</a> — chacun avec son code générique et une démo
+      qui tourne vraiment.
     </p>
   </section>
 </BaseLayout>

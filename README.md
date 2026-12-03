@@ -2,14 +2,14 @@
 
 Blog/CV personnel (Astro + GitHub Pages).
 
-## Avant de déployer — TODO
+## État
 
-- [ ] Remplacer les `TODO:` dans `src/layouts/BaseLayout.astro` (nom, liens GitHub/LinkedIn)
-- [ ] Remplir `src/pages/about.astro` (vraie bio, timeline de postes)
-- [ ] Remplir la section hero/contact de `src/pages/index.astro`
-- [ ] Mettre à jour les liens `TODO-username` vers le repo `fleet-agents-toolkit` dans `src/content/patterns/*.md`
-- [ ] Dans `astro.config.mjs` : renseigner `site` (et `base` si déploiement en project page)
-- [ ] GitHub : Settings → Pages → Source = "GitHub Actions" (le workflow `.github/workflows/deploy.yml` s'en occupe ensuite à chaque push sur `main`)
+Déployé sur <https://mithy45.github.io/qguyot-personal-site/> (GitHub Pages via Actions).
+
+Reste à personnaliser quand tu veux :
+
+- [ ] **`src/pages/about.astro`** — la timeline « Parcours » est un squelette avec des `[…]` : remplace par tes vraies dates, postes et contextes (le reste de la page est rédigé).
+- [x] Identité (nom, liens GitHub/LinkedIn), hero, contact, liens vers le repo d'agents, `site`/`base` Astro, et déploiement Pages : faits.
 
 ## Commandes
 

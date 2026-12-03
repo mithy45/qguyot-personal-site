@@ -135,21 +135,6 @@ p.lede {
   margin-bottom: 6px;
 }
 
-.todo {
-  background: color-mix(in srgb, var(--border) 50%, transparent);
-  border: 1px dashed var(--muted);
-  border-radius: 6px;
-  padding: 10px 14px;
-  font-size: 14px;
-  color: var(--muted);
-  margin: 12px 0;
-}
-
-.todo::before {
-  content: "TODO — à compléter : ";
-  font-weight: 600;
-}
-
 footer.site-footer {
   padding: 32px 0 56px;
   font-size: 14px;
