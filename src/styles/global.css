@@ -220,6 +220,14 @@ p.lede {
 }
 .cap-body h3 { font-size: 1.18rem; margin-bottom: 10px; }
 .cap-body p { margin: 0; }
+.cap-link {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.cap-link:hover { text-decoration: none; opacity: 0.8; }
 
 @media (max-width: 640px) {
   .cap-list { grid-template-columns: 1fr; }
