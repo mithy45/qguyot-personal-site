@@ -1,6 +1,6 @@
 export type Lang = "en" | "fr";
 
-export type Capability = { title: string; body: string };
+export type Capability = { title: string; body: string; href?: string };
 
 export type Certification = { badge: string; alt: string };
 
@@ -11,6 +11,7 @@ export type TimelineEntry = {
   description: string;
   clientLogo?: string;
   clientName?: string;
+  caseStudyUrl?: string;
 };
 
 export type Content = {
@@ -29,7 +30,9 @@ export type Content = {
     blogEmpty: string;
     contactTitle: string;
     contactBody: string;
+    caseStudyLink: string;
   };
+  caseStudies: { title: string; heading: string; lede: string; back: string; empty: string };
   capabilities: Capability[];
   certifications: Certification[];
   about: {

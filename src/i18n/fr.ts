@@ -22,11 +22,20 @@ export const fr: Content = {
     blogEmpty: "Articles à venir.",
     contactTitle: "Contact",
     contactBody: "Une opportunité, une question Data/GCP, ou juste l'envie d'échanger ? Joignez-moi via l'un des liens ci-dessous.",
+    caseStudyLink: "Lire l'étude de cas →",
+  },
+  caseStudies: {
+    title: "Études de cas",
+    heading: "Études de cas",
+    lede: "Le contexte, les décisions d'architecture, le résultat.",
+    back: "← Études de cas",
+    empty: "Études de cas à venir.",
   },
   capabilities: [
     {
       title: "Patterns data en self-service",
       body: "Je conçois et architecture des patterns que les équipes produit réutilisent en autonomie. Exemple : une librairie Airflow qui génère un DAG complet à partir d'un simple repository de configuration — un repo = un usage d'un pattern. Les équipes livrent leurs flux sans réécrire la plomberie, et la standardisation est garantie par construction.",
+      href: "case-studies/dataform-pattern",
     },
     {
       title: "Migrations & modernisation",
@@ -67,6 +76,7 @@ export const fr: Content = {
       description: "Mission chez Sephora : modernisation et industrialisation des flux Data sur GCP — migration vers Dataform, librairie Airflow de génération de DAGs, pipelines batch en Java / Apache Beam sur Dataflow.",
       clientLogo: "logos/sephora.svg",
       clientName: "Sephora",
+      caseStudyUrl: "case-studies/dataform-pattern",
     },
     {
       period: "2021 — 2024",
