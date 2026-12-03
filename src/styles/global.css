@@ -129,7 +129,23 @@ section:last-of-type { border-bottom: none; }
   display: block;
 }
 .hero-text { min-width: 0; }
-.hero-text p:last-child { color: var(--muted); font-size: 0.98rem; }
+.kicker {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-transform: none;
+}
+.hero-text h1 { margin-bottom: 14px; }
+.hero-text .lede {
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--muted);
+  max-width: none;
+  margin: 0 0 18px;
+}
+.hero-text p:last-child { color: var(--muted); font-size: 0.98rem; margin: 0; }
 
 @media (max-width: 640px) {
   .hero-grid { flex-direction: column; align-items: flex-start; gap: 24px; }
