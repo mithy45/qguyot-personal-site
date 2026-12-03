@@ -1,0 +1,22 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+
+const patterns = (await getCollection("patterns")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="Patterns — TODO: Ton nom">
+  <section>
+    <div class="section-number">Patterns</div>
+    <h1>Six patterns de gouvernance de fleet</h1>
+    <p class="lede">Réécrits de zéro à partir de ce que j'utilise au quotidien — aucun code ni donnée spécifique à un client.</p>
+    <div class="card-list">
+      {patterns.map((pattern) => (
+        <div class="card">
+          <h3><a href={`/patterns/${pattern.id}`}>{pattern.data.title}</a></h3>
+          <p class="muted">{pattern.data.summary}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

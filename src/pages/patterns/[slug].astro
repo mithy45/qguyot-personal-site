@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getCollection, render } from "astro:content";
+
+export async function getStaticPaths() {
+  const patterns = await getCollection("patterns");
+  return patterns.map((pattern) => ({
+    params: { slug: pattern.id },
+    props: { pattern },
+  }));
+}
+
+const { pattern } = Astro.props;
+const { Content } = await render(pattern);
+---
+
+<BaseLayout title={`${pattern.data.title} — TODO: Ton nom`} description={pattern.data.summary}>
+  <article>
+    <div class="section-number"><a href="/patterns">← Tous les patterns</a></div>
+    <h1>{pattern.data.title}</h1>
+    <p class="lede">{pattern.data.summary}</p>
+    <Content />
+  </article>
+</BaseLayout>

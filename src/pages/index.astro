@@ -1,0 +1,81 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+
+const patterns = (await getCollection("patterns")).sort((a, b) => a.data.order - b.data.order);
+const posts = (await getCollection("posts")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const latestPosts = posts.slice(0, 3);
+---
+
+<BaseLayout title="TODO: Ton nom — Ingénieur logiciel">
+  <section id="hero">
+    <div class="section-number">01 / 05</div>
+    <h1>TODO: une phrase qui dit ce que tu fais, pas ton titre de poste.</h1>
+    <p class="lede">
+      TODO: 2-3 phrases de positionnement. Ex. "Je construis des agents qui font tenir la
+      gouvernance d'une fleet de repos sans équipe plateforme dédiée — conventions,
+      migrations, montées de version, tout ce qui ne scale pas à la main."
+    </p>
+    <p>
+      <a href="#patterns">Voir les patterns ↓</a> ·
+      <a href="https://github.com/TODO-username/fleet-agents-toolkit">Code sur GitHub</a>
+    </p>
+  </section>
+
+  <section id="pillars">
+    <div class="section-number">02 / 05</div>
+    <h2>Comment je travaille</h2>
+    <div class="card-list">
+      <div class="card">
+        <h3>Déclarer une fois, appliquer partout</h3>
+        <p class="muted">Un standard exprimé une seule fois, de façon déclarative, plutôt que recopié et qui dérive repo par repo.</p>
+      </div>
+      <div class="card">
+        <h3>La preuve plutôt que l'intuition</h3>
+        <p class="muted">Un rapport d'impact ou de migration pointe la ligne exacte, pas une estimation à la louche.</p>
+      </div>
+      <div class="card">
+        <h3>Un plan avant une action</h3>
+        <p class="muted">Les agents qui touchent à une fleet entière proposent un plan vérifiable avant d'agir — jamais de big-bang silencieux.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="patterns">
+    <div class="section-number">03 / 05</div>
+    <h2>Patterns</h2>
+    <p class="muted">Six agents génériques, réécrits de zéro à partir de ce que j'utilise au quotidien — code et démos sur GitHub.</p>
+    <div class="card-list">
+      {patterns.map((pattern) => (
+        <div class="card">
+          <h3><a href={`/patterns/${pattern.id}`}>{pattern.data.title}</a></h3>
+          <p class="muted">{pattern.data.summary}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="blog">
+    <div class="section-number">04 / 05</div>
+    <h2>Blog</h2>
+    <div class="card-list">
+      {latestPosts.map((post) => (
+        <div class="card">
+          <div class="meta">{post.data.date.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}</div>
+          <h3><a href={`/blog/${post.id}`}>{post.data.title}</a></h3>
+          <p class="muted">{post.data.summary}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="section-number">05 / 05</div>
+    <h2>Contact</h2>
+    <p>TODO: comment te contacter — email, lien de prise de rendez-vous, etc.</p>
+    <p>
+      <a href="https://www.linkedin.com/in/TODO-username/">LinkedIn</a> ·
+      <a href="https://github.com/TODO-username">GitHub</a>
+    </p>
+  </section>
+</BaseLayout>

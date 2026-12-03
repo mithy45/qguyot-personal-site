@@ -1,0 +1,42 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Ingénieur logiciel — patterns de gouvernance agentique pour fleets de repos." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="logo" href="/">TODO: Ton nom</a>
+        <nav>
+          <a href="/#patterns">Patterns</a>
+          <a href="/blog">Blog</a>
+          <a href="/about">À propos</a>
+          <a href="/#contact">Contact</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>© {new Date().getFullYear()} — TODO: Ton nom. <a href="https://github.com/TODO-username">GitHub</a> · <a href="https://www.linkedin.com/in/TODO-username/">LinkedIn</a></p>
+      </div>
+    </footer>
+  </body>
+</html>
