@@ -21,7 +21,7 @@ export const fr: Content = {
     blogTitle: "Blog",
     blogEmpty: "Articles à venir.",
     contactTitle: "Contact",
-    contactBody: "Une opportunité, une question Data/GCP, ou juste l'envie d'échanger ? Le plus simple est de me joindre sur LinkedIn.",
+    contactBody: "Une opportunité, une question Data/GCP, ou juste l'envie d'échanger ? Joignez-moi via l'un des liens ci-dessous.",
   },
   capabilities: [
     {
