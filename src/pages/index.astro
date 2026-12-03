@@ -73,17 +73,20 @@ const education = [
 
 <BaseLayout title="Quentin Guyot — Data Architect & Data Engineer GCP">
   <section id="hero">
-    <h1>Je conçois des pipelines de données fiables, automatisés et faciles à maintenir — sur Google Cloud.</h1>
-    <p class="lede">
-      Data Architect & Data Engineer, 4+ ans d'expérience, 3× certifié Google Cloud.
-      Ingénieur de formation (EPITA), je viens du développement : j'aime les sujets où
-      la technique permet de simplifier les traitements, automatiser les tâches et
-      fiabiliser la façon dont les données sont exploitées.
-    </p>
-    <p>
-      <a href="#experience">Voir mon parcours ↓</a> ·
-      <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a>
-    </p>
+    <div class="hero-grid">
+      <div class="hero-photo">
+        <!-- Remplace profile.svg par ta photo : dépose public/profile.jpg et change src ci-dessous. -->
+        <img src={`${base}profile.svg`} alt="Quentin Guyot" width="200" height="200" />
+      </div>
+      <div class="hero-text">
+        <h1>Data Architect &amp; Data Engineer GCP.</h1>
+        <p class="lede">Je conçois des pipelines de données fiables, automatisés et faciles à maintenir.</p>
+        <p>
+          <a href="#experience">Voir mon parcours ↓</a> ·
+          <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a>
+        </p>
+      </div>
+    </div>
   </section>
 
   <section id="expertise">
