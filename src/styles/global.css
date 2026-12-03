@@ -400,7 +400,7 @@ p.lede {
 .marquee-item:hover { transform: translateY(-2px); }
 .company-logo {
   max-height: 46px;
-  max-width: 190px;
+  max-width: 280px;
   width: auto;
   height: auto;
   object-fit: contain;
