@@ -4,7 +4,14 @@ export type Capability = { title: string; body: string };
 
 export type Certification = { badge: string; alt: string };
 
-export type TimelineEntry = { period: string; company: string; role: string; description: string };
+export type TimelineEntry = {
+  period: string;
+  company: string;
+  role: string;
+  description: string;
+  clientLogo?: string;
+  clientName?: string;
+};
 
 export type Content = {
   htmlLang: string;

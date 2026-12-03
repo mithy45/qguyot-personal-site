@@ -481,7 +481,17 @@ p.lede {
   color: var(--muted);
   margin-bottom: 4px;
 }
-.tl-company { margin: 0 0 2px; font-size: 1.25rem; }
+.tl-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 2px; }
+.tl-company { margin: 0; font-size: 1.25rem; }
+.tl-client {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: #f5f6f8;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.tl-client-logo { height: 15px; width: auto; display: block; }
 .tl-role { display: block; color: var(--accent); font-weight: 600; font-size: 0.98rem; margin-bottom: 8px; }
 .tl-entry p.muted { margin: 0; font-size: 0.98rem; }
 

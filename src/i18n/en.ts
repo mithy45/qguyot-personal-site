@@ -64,7 +64,9 @@ export const en: Content = {
       period: "2025 — 2026",
       company: "Devoteam",
       role: "Data Engineer GCP",
-      description: "Modernizing and industrializing data flows on GCP for a major international retail group: a migration to Dataform, an Airflow DAG-factory library, and batch pipelines in Java / Apache Beam on Dataflow.",
+      description: "Assignment at Sephora: modernizing and industrializing data flows on GCP — a migration to Dataform, an Airflow DAG-factory library, and batch pipelines in Java / Apache Beam on Dataflow.",
+      clientLogo: "logos/sephora.png",
+      clientName: "Sephora",
     },
     {
       period: "2021 — 2024",
