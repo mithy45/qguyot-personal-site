@@ -65,7 +65,7 @@ export const fr: Content = {
       company: "Devoteam",
       role: "Data Engineer GCP",
       description: "Mission chez Sephora : modernisation et industrialisation des flux Data sur GCP — migration vers Dataform, librairie Airflow de génération de DAGs, pipelines batch en Java / Apache Beam sur Dataflow.",
-      clientLogo: "logos/sephora.png",
+      clientLogo: "logos/sephora.svg",
       clientName: "Sephora",
     },
     {
