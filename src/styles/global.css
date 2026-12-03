@@ -101,6 +101,10 @@ header.site-header nav {
 }
 header.site-header nav a { color: var(--muted); }
 header.site-header nav a:hover { color: var(--fg); text-decoration: none; }
+.lang-switch { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.lang-switch a { color: var(--muted); }
+.lang-switch a.active { color: var(--accent); }
+.lang-switch .sep { color: var(--border); }
 
 /* ---------- sections ---------- */
 section {

@@ -1,0 +1,135 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
+import { content, localizedUrl, type Lang } from "../i18n/content";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = content[lang];
+const base = import.meta.env.BASE_URL;
+const p = localizedUrl(base, lang);
+
+const allPosts = await getCollection("posts");
+const posts = allPosts
+  .filter((post) => post.data.lang === lang)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const latestPosts = posts.slice(0, 3);
+
+const dateFmt = lang === "en" ? "en-US" : "fr-FR";
+const pageTitle = lang === "en"
+  ? "Quentin Guyot — Data Architect & Data Engineer GCP"
+  : "Quentin Guyot — Data Architect & Data Engineer GCP";
+---
+
+<BaseLayout title={pageTitle} lang={lang} path="">
+  <section id="hero">
+    <div class="hero-grid">
+      <div class="hero-photo">
+        <!-- Remplace profile.svg par ta photo : dépose public/profile.jpg et change src ci-dessous. -->
+        <img src={`${base}profile.svg`} alt="Quentin Guyot" width="200" height="200" />
+      </div>
+      <div class="hero-text">
+        <p class="kicker">{t.hero.kicker}</p>
+        <h1>{t.hero.title}</h1>
+        <p class="lede">{t.hero.stack}</p>
+        <p>
+          <a href="#experience">{t.hero.cta1}</a> ·
+          <a href="https://www.linkedin.com/in/qguyot/">{t.hero.cta2}</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="expertise">
+    <div class="section-number">01 / 05</div>
+    <h2>{t.sections.whatIDoTitle}</h2>
+    <p class="section-lede">{t.sections.whatIDoLede}</p>
+    <div class="cap-list">
+      {t.capabilities.map((c, i) => (
+        <div class="cap">
+          <div class="cap-num">{String(i + 1).padStart(2, "0")} / {String(t.capabilities.length).padStart(2, "0")}</div>
+          <div class="cap-body">
+            <h3>{c.title}</h3>
+            <p class="muted">{c.body}</p>
+            <a class="cap-link" href="#experience">{t.sections.capLink}</a>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="certifications">
+    <div class="section-number">02 / 05</div>
+    <h2>{t.sections.certificationsTitle}</h2>
+    <div class="cert-grid">
+      {t.certifications.map((c) => (
+        <div class="cert">
+          <span class="cert-badge">GCP</span>
+          <span>{c}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="experience">
+    <div class="section-number">03 / 05</div>
+    <h2>{t.sections.experienceTitle}</h2>
+    <div class="exp-list">
+      {t.experiences.map((x) => (
+        <div class="exp">
+          <div class="exp-head">
+            <h3>{x.role} · <span class="exp-company">{x.company}</span></h3>
+            <span class="exp-meta">{x.contract} · {x.period} · {x.location}</span>
+          </div>
+          <ul>
+            {x.bullets.map((b) => <li class="muted">{b}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <h2 style="margin-top:48px">{t.sections.educationTitle}</h2>
+    <div class="exp-list">
+      {t.education.map((ed) => (
+        <div class="exp">
+          <div class="exp-head">
+            <h3>{ed.school}</h3>
+            <span class="exp-meta">{ed.period}</span>
+          </div>
+          <p class="muted">{ed.degree}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="blog">
+    <div class="section-number">04 / 05</div>
+    <h2>{t.sections.blogTitle}</h2>
+    {latestPosts.length === 0 ? (
+      <p class="muted">{t.sections.blogEmpty}</p>
+    ) : (
+      <div class="card-list">
+        {latestPosts.map((post) => (
+          <div class="card">
+            <div class="meta">
+              {post.data.tag && <span class="tag tag-sm">{post.data.tag}</span>}
+              {post.data.date.toLocaleDateString(dateFmt, { year: "numeric", month: "long", day: "numeric" })}
+            </div>
+            <h3><a href={`${p}blog/${post.id}`}>{post.data.title}</a></h3>
+            <p class="muted">{post.data.summary}</p>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section id="contact">
+    <div class="section-number">05 / 05</div>
+    <h2>{t.sections.contactTitle}</h2>
+    <p class="muted">{t.sections.contactBody}</p>
+    <p>
+      <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a> ·
+      <a href="https://github.com/mithy45">GitHub</a>
+    </p>
+  </section>
+</BaseLayout>

@@ -1,35 +1,50 @@
 ---
 import "../styles/global.css";
+import { content, localizedUrl, type Lang } from "../i18n/content";
 
 interface Props {
   title: string;
+  lang: Lang;
+  /** Logical path (no locale, no base, no leading slash), e.g. "", "about", "blog". */
+  path?: string;
   description?: string;
 }
 
-const { title, description = "Quentin Guyot — Data Architect & Data Engineer GCP, 3x GCP Certified." } = Astro.props;
-
+const { title, lang, path = "", description } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const t = content[lang];
+const p = lang === "en" ? base : `${base}fr/`;
+
+const enHref = localizedUrl(base, "en", path);
+const frHref = localizedUrl(base, "fr", path);
 ---
 
 <!doctype html>
-<html lang="fr">
+<html lang={t.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={description ?? t.metaDescription} />
     <link rel="icon" href={`${base}favicon.svg`} />
+    <link rel="alternate" hreflang="en" href={enHref} />
+    <link rel="alternate" hreflang="fr" href={frHref} />
   </head>
   <body>
     <header class="site-header">
       <div class="wrap">
-        <a class="logo" href={base}>Quentin Guyot</a>
+        <a class="logo" href={p}>Quentin Guyot</a>
         <nav>
-          <a href={`${base}#expertise`}>Expertise</a>
-          <a href={`${base}#experience`}>Expériences</a>
-          <a href={`${base}blog`}>Blog</a>
-          <a href={`${base}about`}>À propos</a>
-          <a href={`${base}#contact`}>Contact</a>
+          <a href={`${p}#expertise`}>{t.nav.whatIDo}</a>
+          <a href={`${p}#experience`}>{t.nav.experience}</a>
+          <a href={`${p}blog`}>{t.nav.blog}</a>
+          <a href={`${p}about`}>{t.nav.about}</a>
+          <a href={`${p}#contact`}>{t.nav.contact}</a>
+          <span class="lang-switch">
+            <a href={enHref} class={lang === "en" ? "active" : ""} aria-label="English">EN</a>
+            <span class="sep">/</span>
+            <a href={frHref} class={lang === "fr" ? "active" : ""} aria-label="Français">FR</a>
+          </span>
         </nav>
       </div>
     </header>
@@ -38,7 +53,7 @@ const base = import.meta.env.BASE_URL;
     </main>
     <footer class="site-footer">
       <div class="wrap">
-        <p>© {new Date().getFullYear()} — Quentin Guyot · Data Architect &amp; Data Engineer GCP. <a href="https://github.com/mithy45">GitHub</a> · <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a></p>
+        <p>© {new Date().getFullYear()} — Quentin Guyot · {t.footer} <a href="https://github.com/mithy45">GitHub</a> · <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a></p>
       </div>
     </footer>
   </body>

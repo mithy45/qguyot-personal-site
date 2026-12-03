@@ -1,0 +1,22 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { render } from "astro:content";
+import { content, localizedUrl, type Lang } from "../i18n/content";
+
+interface Props { post: any; lang: Lang }
+const { post, lang } = Astro.props;
+const t = content[lang];
+const base = import.meta.env.BASE_URL;
+const p = localizedUrl(base, lang);
+const dateFmt = lang === "en" ? "en-US" : "fr-FR";
+const { Content } = await render(post);
+---
+
+<BaseLayout title={`${post.data.title} — Quentin Guyot`} lang={lang} path="blog" description={post.data.summary}>
+  <article>
+    <div class="section-number"><a href={`${p}blog`}>{t.blog.back}</a></div>
+    <h1>{post.data.title}</h1>
+    <p class="meta muted">{post.data.date.toLocaleDateString(dateFmt, { year: "numeric", month: "long", day: "numeric" })}</p>
+    <Content />
+  </article>
+</BaseLayout>

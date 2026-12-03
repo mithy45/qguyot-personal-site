@@ -7,4 +7,11 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://mithy45.github.io',
   base: '/qguyot-personal-site/',
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'fr'],
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
 });

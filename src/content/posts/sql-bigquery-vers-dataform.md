@@ -2,6 +2,7 @@
 title: "Du SQL dans BigQuery à Dataform : pourquoi migrer ses transformations"
 summary: "Exécuter du SQL directement dans BigQuery marche — jusqu'à ce que ça ne marche plus. Retour sur l'intérêt de passer ses transformations sous Dataform."
 date: 2026-12-03
+lang: "fr"
 tag: "Data Engineering"
 ---
 
