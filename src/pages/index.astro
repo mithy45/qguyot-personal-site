@@ -2,57 +2,150 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getCollection } from "astro:content";
 
-const patterns = (await getCollection("patterns")).sort((a, b) => a.data.order - b.data.order);
+const base = import.meta.env.BASE_URL;
+
 const posts = (await getCollection("posts")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const latestPosts = posts.slice(0, 3);
 
-const base = import.meta.env.BASE_URL;
+const coreStack = ["BigQuery", "Airflow / Cloud Composer", "Dataform", "Dataflow (Apache Beam)"];
+const alsoStack = ["Java", "Python", "SQL", "Terraform", "Cloud Run", "Cucumber", "CI/CD", "Angular", "Flask"];
+
+const expertise = [
+  { title: "Data Engineering", body: "Conception et développement de pipelines de données fiables, de l'ingestion au calcul d'indicateurs métiers." },
+  { title: "Orchestration", body: "Airflow / Cloud Composer, automatisation et standardisation des workflows (y compris génération de DAGs par configuration)." },
+  { title: "Modernisation", body: "Migration et évolution d'architectures Data — par exemple du SQL exécuté dans BigQuery vers Dataform." },
+  { title: "Industrialisation", body: "Librairies et composants réutilisables, standardisation des pratiques de développement Data d'une équipe." },
+  { title: "Cloud & Infra", body: "GCP de bout en bout, infrastructure en Terraform, CI/CD." },
+  { title: "Qualité", body: "Tests d'intégration et de non-régression, supervision et fiabilisation des traitements." },
+];
+
+const certifications = [
+  "Google Cloud — Professional Cloud Architect",
+  "Google Cloud — Professional Data Engineer",
+  "Google Cloud — Associate Cloud Engineer",
+];
+
+const experiences = [
+  {
+    company: "SFEIR",
+    role: "Data Engineer GCP",
+    contract: "CDI",
+    period: "juil. 2026 — aujourd'hui",
+    location: "Paris · Hybride",
+    bullets: ["Data Engineering sur Google Cloud."],
+  },
+  {
+    company: "Devoteam | Google Cloud Partner",
+    role: "Data Engineer GCP",
+    contract: "CDI",
+    period: "mars 2025 — juil. 2026",
+    location: "Paris · Hybride",
+    bullets: [
+      "Mission longue chez un grand groupe retail international : modernisation et industrialisation des flux Data sur GCP.",
+      "Migration de plusieurs pipelines vers une architecture Dataform, en remplacement de traitements SQL exécutés directement dans BigQuery.",
+      "Conception d'une librairie Airflow (compatible Airflow 3) générant automatiquement des DAGs à partir de fichiers de configuration.",
+      "Développement de pipelines Batch en Java / Apache Beam, déployés sur Dataflow.",
+      "Tests d'intégration et de non-régression avec Cucumber sur des APIs portées par des Cloud Run Jobs.",
+      "Workflows Cloud Composer intégrant Dataform, Cloud Run Jobs et Dataflow ; infrastructure GCP gérée en Terraform.",
+    ],
+  },
+  {
+    company: "Veolia Water Information Systems",
+    role: "Data Engineer",
+    contract: "Alternance",
+    period: "sept. 2021 — août 2024",
+    location: "Île-de-France · Hybride",
+    bullets: [
+      "Développement et maintenance de pipelines pour l'enrichissement, la transformation et le calcul d'indicateurs métiers.",
+      "Suivi et supervision des traitements sur l'ensemble de la chaîne Data.",
+      "Développement d'une application de visualisation du Data Lineage pour explorer les dépendances entre tables.",
+      "Alimentation automatique du catalogue Data Galaxy à partir des informations de lineage.",
+      "Déploiement et maintenance des applications et de l'infrastructure GCP.",
+    ],
+  },
+];
+
+const education = [
+  { school: "EPITA — Grande École d'ingénieurs", degree: "Master en ingénierie informatique (titre EXPERT) · Développement Web & Multimédia", period: "2021 — 2024 · en alternance" },
+  { school: "Université du Littoral Côte d'Opale", degree: "DUT Informatique", period: "2019 — 2021" },
+];
 ---
 
-<BaseLayout title="Quentin Guyot — Ingénieur logiciel">
+<BaseLayout title="Quentin Guyot — Data Architect & Data Engineer GCP">
   <section id="hero">
-    <div class="section-number">01 / 05</div>
-    <h1>Je construis les agents qui font tenir une fleet de repos à l'échelle.</h1>
+    <h1>Je conçois des pipelines de données fiables, automatisés et faciles à maintenir — sur Google Cloud.</h1>
     <p class="lede">
-      Conventions, migrations, montées de version, analyse d'impact : tout ce qui ne
-      scale pas quand on le fait repo par repo, à la main. J'en fais des agents
-      vérifiables — un plan avant une action, une preuve plutôt qu'une intuition —
-      pour que la gouvernance d'une centaine de dépôts tienne sans équipe plateforme dédiée.
+      Data Architect & Data Engineer, 4+ ans d'expérience, 3× certifié Google Cloud.
+      Ingénieur de formation (EPITA), je viens du développement : j'aime les sujets où
+      la technique permet de simplifier les traitements, automatiser les tâches et
+      fiabiliser la façon dont les données sont exploitées.
     </p>
     <p>
-      <a href="#patterns">Voir les patterns ↓</a> ·
-      <a href="https://github.com/mithy45/qguyot-fleet-agents-toolkit">Code sur GitHub</a>
+      <a href="#experience">Voir mon parcours ↓</a> ·
+      <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a>
     </p>
   </section>
 
-  <section id="pillars">
-    <div class="section-number">02 / 05</div>
-    <h2>Comment je travaille</h2>
-    <div class="card-list">
-      <div class="card">
-        <h3>Déclarer une fois, appliquer partout</h3>
-        <p class="muted">Un standard exprimé une seule fois, de façon déclarative, plutôt que recopié et qui dérive repo par repo.</p>
-      </div>
-      <div class="card">
-        <h3>La preuve plutôt que l'intuition</h3>
-        <p class="muted">Un rapport d'impact ou de migration pointe la ligne exacte, pas une estimation à la louche.</p>
-      </div>
-      <div class="card">
-        <h3>Un plan avant une action</h3>
-        <p class="muted">Les agents qui touchent à une fleet entière proposent un plan vérifiable avant d'agir — jamais de big-bang silencieux.</p>
-      </div>
+  <section id="expertise">
+    <div class="section-number">01 / 05</div>
+    <h2>Expertise</h2>
+    <p class="muted">Stack principale au quotidien :</p>
+    <div class="tag-list">
+      {coreStack.map((t) => <span class="tag tag-core">{t}</span>)}
+    </div>
+    <p class="muted" style="margin-top:20px">Et aussi :</p>
+    <div class="tag-list">
+      {alsoStack.map((t) => <span class="tag">{t}</span>)}
+    </div>
+    <div class="card-list" style="margin-top:32px">
+      {expertise.map((e) => (
+        <div class="card">
+          <h3>{e.title}</h3>
+          <p class="muted">{e.body}</p>
+        </div>
+      ))}
     </div>
   </section>
 
-  <section id="patterns">
+  <section id="certifications">
+    <div class="section-number">02 / 05</div>
+    <h2>Certifications</h2>
+    <div class="cert-grid">
+      {certifications.map((c) => (
+        <div class="cert">
+          <span class="cert-badge">GCP</span>
+          <span>{c.replace("Google Cloud — ", "")}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="experience">
     <div class="section-number">03 / 05</div>
-    <h2>Patterns</h2>
-    <p class="muted">Six agents génériques, réécrits de zéro à partir de ce que j'utilise au quotidien — code et démos sur GitHub.</p>
-    <div class="card-list">
-      {patterns.map((pattern) => (
-        <div class="card">
-          <h3><a href={`${base}patterns/${pattern.id}`}>{pattern.data.title}</a></h3>
-          <p class="muted">{pattern.data.summary}</p>
+    <h2>Expériences</h2>
+    <div class="exp-list">
+      {experiences.map((x) => (
+        <div class="exp">
+          <div class="exp-head">
+            <h3>{x.role} · <span class="exp-company">{x.company}</span></h3>
+            <span class="exp-meta">{x.contract} · {x.period} · {x.location}</span>
+          </div>
+          <ul>
+            {x.bullets.map((b) => <li class="muted">{b}</li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <h2 style="margin-top:48px">Formation</h2>
+    <div class="exp-list">
+      {education.map((ed) => (
+        <div class="exp">
+          <div class="exp-head">
+            <h3>{ed.school}</h3>
+            <span class="exp-meta">{ed.period}</span>
+          </div>
+          <p class="muted">{ed.degree}</p>
         </div>
       ))}
     </div>
@@ -61,23 +154,30 @@ const base = import.meta.env.BASE_URL;
   <section id="blog">
     <div class="section-number">04 / 05</div>
     <h2>Blog</h2>
-    <div class="card-list">
-      {latestPosts.map((post) => (
-        <div class="card">
-          <div class="meta">{post.data.date.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}</div>
-          <h3><a href={`${base}blog/${post.id}`}>{post.data.title}</a></h3>
-          <p class="muted">{post.data.summary}</p>
-        </div>
-      ))}
-    </div>
+    {latestPosts.length === 0 ? (
+      <p class="muted">Articles à venir.</p>
+    ) : (
+      <div class="card-list">
+        {latestPosts.map((post) => (
+          <div class="card">
+            <div class="meta">
+              {post.data.tag && <span class="tag tag-sm">{post.data.tag}</span>}
+              {post.data.date.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}
+            </div>
+            <h3><a href={`${base}blog/${post.id}`}>{post.data.title}</a></h3>
+            <p class="muted">{post.data.summary}</p>
+          </div>
+        ))}
+      </div>
+    )}
   </section>
 
   <section id="contact">
     <div class="section-number">05 / 05</div>
     <h2>Contact</h2>
-    <p>
-      Un problème de gouvernance de fleet, une question sur l'un des patterns, ou juste
-      l'envie d'échanger ? Le plus simple est de m'écrire sur LinkedIn.
+    <p class="muted">
+      Une opportunité, une question Data/GCP, ou juste l'envie d'échanger ? Le plus
+      simple est de me joindre sur LinkedIn.
     </p>
     <p>
       <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a> ·

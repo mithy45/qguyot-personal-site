@@ -9,44 +9,43 @@ const base = import.meta.env.BASE_URL;
     <div class="section-number">À propos</div>
     <h1>Quentin Guyot</h1>
     <p class="lede">
-      Ingénieur logiciel. Je travaille sur ce qui tient une fleet de repos debout à l'échelle :
-      conventions, migrations, montées de version, analyse d'impact — les problèmes qui
-      n'apparaissent que quand on gère des dizaines de dépôts à la fois.
+      Data Architect & Data Engineer spécialisé sur Google Cloud, 4+ ans d'expérience,
+      3× certifié GCP.
     </p>
     <p class="muted">
-      Dans la société dans laquelle je travaille, une partie de mon quotidien consiste à
-      transformer des gestes manuels qui ne passent pas l'échelle en agents vérifiables,
-      réutilisables d'un dépôt à l'autre. J'en ai réécrit plusieurs de zéro, en versions
-      génériques, pour les partager — c'est l'objet des <a href={`${base}patterns`}>patterns</a>.
+      J'ai un intérêt particulier pour la conception de pipelines de données fiables,
+      automatisés et faciles à maintenir. J'aime travailler sur des sujets où la technique
+      permet de simplifier les traitements, d'automatiser les tâches et d'améliorer la façon
+      dont les données sont exploitées.
+    </p>
+    <p class="muted">
+      Ingénieur de formation (EPITA, après un DUT Informatique), je viens du développement
+      et j'ai beaucoup codé : c'est ce socle qui me permet d'aller du pipeline SQL jusqu'à
+      la librairie Java / Apache Beam ou l'outil interne, en passant par l'infrastructure.
+      Concrètement, je travaille surtout avec <strong>BigQuery</strong>,
+      <strong>Airflow / Cloud Composer</strong>, <strong>Dataform</strong> et
+      <strong>Dataflow</strong>, le tout outillé en Terraform et CI/CD.
     </p>
 
-    <h2>Parcours</h2>
-    <p class="muted">
-      <!-- À compléter avec tes vraies dates, postes et contextes (ordre antéchronologique). -->
-      <strong>[année] – aujourd'hui</strong> — [Poste] · [contexte en une ligne]<br />
-      <strong>[année] – [année]</strong> — [Poste] · [contexte en une ligne]<br />
-      <strong>[année] – [année]</strong> — [Poste] · [contexte en une ligne]
+    <h2 style="margin-top:40px">Ce sur quoi je travaille</h2>
+    <ul class="muted" style="padding-left:20px; display:flex; flex-direction:column; gap:8px">
+      <li><strong>Data Engineering</strong> — conception et développement de pipelines de données.</li>
+      <li><strong>Orchestration</strong> — Airflow / Cloud Composer et automatisation des workflows.</li>
+      <li><strong>Modernisation</strong> — migration et évolution d'architectures Data.</li>
+      <li><strong>Industrialisation</strong> — solutions réutilisables et standardisation des pratiques.</li>
+      <li><strong>Cloud & Infrastructure</strong> — GCP, Terraform et CI/CD.</li>
+      <li><strong>Qualité</strong> — tests, supervision et fiabilisation des traitements.</li>
+      <li><strong>Data & Applications</strong> — développement d'outils autour du lineage et des données.</li>
+    </ul>
+
+    <p class="muted" style="margin-top:28px">
+      J'apprécie particulièrement les projets où il faut comprendre un besoin, construire
+      une solution simple et robuste, puis la rendre réutilisable et facile à maintenir.
     </p>
 
-    <h2>Ce que je fais</h2>
-    <p class="muted">
-      Je pars du principe qu'un standard doit s'exprimer une seule fois, de façon
-      déclarative, plutôt que d'être recopié dans chaque dépôt où il finit par dériver.
-      À partir de là, je construis des agents qui appliquent ou vérifient ce standard
-      sur toute une fleet : audit de conventions, nettoyage du bruit qu'un outil central
-      pousse là où il ne faut pas, cartographie de l'impact d'un changement de schéma avant
-      qu'il ne surprenne quelqu'un.
-    </p>
-    <p class="muted">
-      Deux règles guident ces agents. La preuve plutôt que l'intuition : un rapport
-      d'impact ou de migration pointe la ligne exacte, pas une estimation. Et un plan avant
-      une action : tout ce qui touche à une fleet entière propose d'abord un plan vérifiable,
-      promu par vagues, jamais un big-bang silencieux.
-    </p>
-    <p class="muted">
-      Le détail concret, problème par problème, est dans les
-      <a href={`${base}patterns`}>patterns</a> — chacun avec son code générique et une démo
-      qui tourne vraiment.
+    <p style="margin-top:28px">
+      <a href={`${base}#experience`}>Voir mon parcours</a> ·
+      <a href="https://www.linkedin.com/in/qguyot/">LinkedIn</a>
     </p>
   </section>
 </BaseLayout>
