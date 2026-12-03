@@ -48,8 +48,7 @@ const pageTitle = lang === "en"
           ))}
         </div>
       </div>
-      <div class="hero-cred-group">
-        <span class="hero-cred-label">{t.sections.educationTitle}</span>
+      <div class="hero-cred-group hero-cred-school">
         <a href={school.url} target="_blank" rel="noopener" class="school-logo-link" title={school.name}>
           <img src={`${base}${school.logo}`} alt={school.name} class="school-logo" loading="lazy" />
         </a>
@@ -78,12 +77,14 @@ const pageTitle = lang === "en"
   <section id="experience">
     <div class="section-number">02 / 04</div>
     <h2>{t.sections.experienceTitle}</h2>
-    <div class="logo-wall">
-      {companies.map((c) => (
-        <a href={c.url} target="_blank" rel="noopener" class="logo-wall-item" title={c.name}>
-          <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
-        </a>
-      ))}
+    <div class="marquee">
+      <div class="marquee-track">
+        {[...companies, ...companies, ...companies, ...companies, ...companies, ...companies].map((c) => (
+          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
+            <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
+          </a>
+        ))}
+      </div>
     </div>
   </section>
 
