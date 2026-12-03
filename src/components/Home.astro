@@ -24,31 +24,45 @@ const pageTitle = lang === "en"
 
 <BaseLayout title={pageTitle} lang={lang} path="">
   <section id="hero">
-    <div class="hero-grid">
-      <div class="hero-photo">
-        <img src={`${base}profile.jpg`} alt="Quentin Guyot" width="200" height="200" />
-      </div>
-      <div class="hero-text">
-        <p class="kicker">{t.hero.kicker}</p>
-        <h1>{t.hero.title}</h1>
-        <p class="lede">{t.hero.stack}</p>
-        <p>
-          <a href="#experience">{t.hero.cta1}</a> ·
-          <a href="https://www.linkedin.com/in/qguyot/">{t.hero.cta2}</a>
-        </p>
-      </div>
-    </div>
-    <div class="hero-cred">
-      <div class="hero-cred-group">
-        <span class="hero-cred-label">{t.sections.certificationsTitle}</span>
-        <div class="cert-badges">
-          {t.certifications.map((c) => (
-            <img src={`${base}${c.badge}`} alt={c.alt} title={c.alt} class="cert-badge-img" loading="lazy" />
-          ))}
+    <div class="hero-inner">
+      <div class="hero-grid">
+        <div class="hero-main">
+          <div class="hero-photo">
+            <img src={`${base}profile.jpg`} alt="Quentin Guyot" width="220" height="220" />
+          </div>
+          <div class="hero-text">
+            <p class="kicker">{t.hero.kicker}</p>
+            <h1>{t.hero.title}</h1>
+            <p class="lede">{t.hero.stack}</p>
+            <p>
+              <a href="#about">{t.hero.cta1}</a> ·
+              <a href="https://www.linkedin.com/in/qguyot/">{t.hero.cta2}</a>
+            </p>
+          </div>
+        </div>
+        <div class="hero-certs-right">
+          <span class="hero-cred-label">{t.sections.certificationsTitle}</span>
+          <div class="cert-badges">
+            {t.certifications.map((c) => (
+              <img src={`${base}${c.badge}`} alt={c.alt} title={c.alt} class="cert-badge-img" loading="lazy" />
+            ))}
+          </div>
         </div>
       </div>
     </div>
   </section>
+
+  <div class="logo-bar">
+    <div class="marquee">
+      <div class="marquee-track">
+        {[...companies, ...companies, ...companies, ...companies, ...companies, ...companies].map((c) => (
+          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
+            <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
 
   <section id="expertise">
     <div class="section-number">01 / 04</div>
@@ -61,29 +75,15 @@ const pageTitle = lang === "en"
           <div class="cap-body">
             <h3>{c.title}</h3>
             <p class="muted">{c.body}</p>
-            <a class="cap-link" href="#experience">{t.sections.capLink}</a>
+            <a class="cap-link" href="#about">{t.sections.capLink}</a>
           </div>
         </div>
       ))}
     </div>
   </section>
 
-  <section id="experience">
-    <div class="section-number">02 / 04</div>
-    <h2>{t.sections.experienceTitle}</h2>
-    <div class="marquee">
-      <div class="marquee-track">
-        {[...companies, ...companies, ...companies, ...companies, ...companies, ...companies].map((c) => (
-          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
-            <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-
   <section id="blog">
-    <div class="section-number">03 / 04</div>
+    <div class="section-number">02 / 04</div>
     <h2>{t.sections.blogTitle}</h2>
     {latestPosts.length === 0 ? (
       <p class="muted">{t.sections.blogEmpty}</p>
@@ -104,7 +104,7 @@ const pageTitle = lang === "en"
   </section>
 
   <section id="about">
-    <div class="section-number">04 / 05</div>
+    <div class="section-number">03 / 04</div>
     <div class="about-grid">
       <div class="about-text">
         <h2>{t.about.title}</h2>
@@ -127,7 +127,7 @@ const pageTitle = lang === "en"
   </section>
 
   <section id="contact">
-    <div class="section-number">05 / 05</div>
+    <div class="section-number">04 / 04</div>
     <h2>{t.sections.contactTitle}</h2>
     <p class="muted">{t.sections.contactBody}</p>
     <p>

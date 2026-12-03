@@ -113,19 +113,38 @@ section {
 }
 section:last-of-type { border-bottom: none; }
 
+/* Full-bleed hero band: breaks out of the constrained .wrap to span the viewport */
 #hero {
-  padding: 80px 0 68px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 72px 0 64px;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+.hero-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 40px;
 }
 .hero-grid {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+.hero-main {
+  display: flex;
+  align-items: center;
   gap: 40px;
+  flex: 1 1 520px;
+  min-width: 0;
 }
 .hero-photo { flex: none; }
 .hero-photo img {
-  width: 200px;
-  height: 200px;
+  width: 220px;
+  height: 220px;
   object-fit: cover;
   border-radius: 24px;
   box-shadow: var(--shadow);
@@ -151,9 +170,24 @@ section:last-of-type { border-bottom: none; }
 }
 .hero-text p:last-child { color: var(--muted); font-size: 0.98rem; margin: 0; }
 
+.hero-certs-right {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 16px;
+}
+.hero-certs-right .hero-cred-label { margin-bottom: 0; }
+.hero-certs-right .cert-badges { gap: 18px; justify-content: flex-end; }
+
+@media (max-width: 920px) {
+  .hero-certs-right { align-items: flex-start; }
+  .hero-certs-right .cert-badges { justify-content: flex-start; }
+}
 @media (max-width: 640px) {
-  .hero-grid { flex-direction: column; align-items: flex-start; gap: 24px; }
-  .hero-photo img { width: 128px; height: 128px; border-radius: 20px; }
+  .hero-inner { padding: 0 24px; }
+  .hero-main { flex-direction: column; align-items: flex-start; gap: 24px; }
+  .hero-photo img { width: 140px; height: 140px; border-radius: 20px; }
 }
 
 .section-number {
@@ -238,31 +272,49 @@ p.lede {
   .cap { padding: 24px 22px; }
 }
 
-/* ---------- cards ---------- */
+/* ---------- cards (blog) ---------- */
 .card-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 24px;
 }
 .card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px 22px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  border-radius: 18px;
+  padding: 32px 34px 34px;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), #7cacf8);
+  opacity: 0;
+  transition: opacity 0.18s ease;
 }
 .card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px);
   box-shadow: var(--shadow);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
+.card:hover::before { opacity: 1; }
+.card h3 { font-size: 1.5rem; line-height: 1.25; margin-bottom: 12px; }
+.card h3 a { color: var(--fg); }
+.card h3 a:hover { color: var(--accent); text-decoration: none; }
+.card p.muted { font-size: 1.02rem; margin: 0; }
 .card .meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 /* ---------- tags ---------- */
@@ -285,16 +337,7 @@ p.lede {
 }
 .tag-sm { padding: 2px 9px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
 
-/* ---------- hero credentials row (certs + school) ---------- */
-.hero-cred {
-  margin-top: 36px;
-  padding-top: 28px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 36px 56px;
-  align-items: flex-start;
-}
+/* ---------- hero certifications (right side) ---------- */
 .hero-cred-label {
   display: block;
   font-size: 12px;
@@ -307,25 +350,30 @@ p.lede {
 .cert-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
-  align-items: flex-start;
+  gap: 22px;
+  align-items: center;
 }
 .cert-badge-img {
-  height: 92px;
+  height: 128px;
   width: auto;
   transition: transform 0.16s ease;
 }
 .cert-badge-img:hover { transform: translateY(-3px); }
-.hero-cred-school { align-self: flex-end; }
-.school-logo { height: 52px; width: auto; }
-.school-logo-link { display: inline-flex; align-items: center; height: 92px; }
 
 @media (max-width: 560px) {
-  .cert-badges { gap: 14px; }
-  .cert-badge-img { height: 76px; }
+  .cert-badges { gap: 16px; }
+  .cert-badge-img { height: 96px; }
 }
 
-/* ---------- company logo marquee ---------- */
+/* ---------- company logo bar (full-bleed, right below hero) ---------- */
+.logo-bar {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  background: #f5f6f8;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
 .marquee {
   position: relative;
   overflow: hidden;
