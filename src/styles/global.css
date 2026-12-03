@@ -318,6 +318,21 @@ p.lede {
   margin-bottom: 14px;
 }
 
+/* ---------- buttons ---------- */
+.blog-cta { margin-top: 28px; }
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+  border: 1px solid var(--accent);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+.btn:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow); opacity: 0.95; }
+
 /* ---------- tags ---------- */
 .tag-list { display: flex; flex-wrap: wrap; gap: 9px; }
 .tag {

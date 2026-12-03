@@ -16,7 +16,7 @@ export type TimelineEntry = {
 export type Content = {
   htmlLang: string;
   metaDescription: string;
-  nav: { whatIDo: string; experience: string; blog: string; about: string; contact: string };
+  nav: { whatIDo: string; blog: string; about: string; contact: string };
   hero: { kicker: string; title: string; stack: string; cta1: string; cta2: string };
   sections: {
     whatIDoTitle: string;
@@ -40,6 +40,6 @@ export type Content = {
     closing: string;
   };
   timeline: TimelineEntry[];
-  blog: { title: string; heading: string; lede: string; back: string };
+  blog: { title: string; heading: string; lede: string; back: string; seeAll: string };
   footer: string;
 };

@@ -3,7 +3,7 @@ import type { Content } from "./types";
 export const fr: Content = {
   htmlLang: "fr",
   metaDescription: "Quentin Guyot — Data Architect & Data Engineer GCP, 3x certifié GCP.",
-  nav: { whatIDo: "Expertise", experience: "Parcours", blog: "Blog", about: "À propos", contact: "Contact" },
+  nav: { whatIDo: "Expertise", blog: "Blog", about: "À propos", contact: "Contact" },
   hero: {
     kicker: "Data Architect · Data Engineer · GCP · Paris",
     title: "Pipelines de données fiables, automatisés, maintenables.",
@@ -75,6 +75,6 @@ export const fr: Content = {
       description: "Pipelines de données, supervision de la chaîne et outil de Data Lineage alimentant le catalogue — sur GCP, en alternance pendant 3 ans.",
     },
   ],
-  blog: { title: "Blog", heading: "Articles", lede: "Notes de terrain sur la data engineering, GCP et l'industrialisation des flux.", back: "← Blog" },
+  blog: { title: "Blog", heading: "Articles", lede: "Notes de terrain sur la data engineering, GCP et l'industrialisation des flux.", back: "← Blog", seeAll: "Voir tous les articles →" },
   footer: "Data Architect & Data Engineer GCP.",
 };
