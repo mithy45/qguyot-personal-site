@@ -22,20 +22,13 @@ export const en: Content = {
     blogEmpty: "Articles coming soon.",
     contactTitle: "Contact",
     contactBody: "An opportunity, a Data/GCP question, or just want to chat? Reach me through any of the links below.",
-    caseStudyLink: "Read the case study →",
-  },
-  caseStudies: {
-    title: "Case studies",
-    heading: "Case studies",
-    lede: "The context, the design decisions, the outcome.",
-    back: "← Case studies",
-    empty: "Case studies coming soon.",
+    caseStudyLink: "Read the write-up →",
   },
   capabilities: [
     {
       title: "Self-service data patterns",
-      body: "I design and architect patterns that product teams reuse on their own. Example: an Airflow library that generates a full DAG from a single configuration repository — one repo = one use of a pattern. Teams ship their data flows without rewriting the plumbing, and standardization is guaranteed by construction.",
-      href: "case-studies/dataform-pattern",
+      body: "I design and architect patterns that product teams reuse on their own. Example: an Airflow library that generates a full DAG from a single configuration file — one repo = one use of a pattern. Teams ship their data flows without rewriting the plumbing, and standardization is guaranteed by construction.",
+      href: "blog/industrializing-airflow-dag-builders",
     },
     {
       title: "Migrations & modernization",
@@ -76,7 +69,6 @@ export const en: Content = {
       description: "Assignment at Sephora: modernizing and industrializing data flows on GCP — a migration to Dataform, an Airflow DAG-factory library, and batch pipelines in Java / Apache Beam on Dataflow.",
       clientLogo: "logos/sephora.svg",
       clientName: "Sephora",
-      caseStudyUrl: "case-studies/dataform-pattern",
     },
     {
       period: "2021 — 2024",

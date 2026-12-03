@@ -32,7 +32,6 @@ export type Content = {
     contactBody: string;
     caseStudyLink: string;
   };
-  caseStudies: { title: string; heading: string; lede: string; back: string; empty: string };
   capabilities: Capability[];
   certifications: Certification[];
   about: {
