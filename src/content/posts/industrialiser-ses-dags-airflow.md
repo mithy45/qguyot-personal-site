@@ -87,23 +87,21 @@ class DataformBuilder(DagBuilder):
     def make_task(self, task_id):
         ...  # dispatch vers make_compile_task / make_validation_task / make_run_task
 
-    def get_dependencies(self):
-        deps = [("start", "compile")]
+    def get_dependencies(self):              # uniquement les arêtes entre ses tâches
         if self.config.enable_validation:
-            deps += [("compile", "validate"), ("validate", "run_dataform")]
-        else:
-            deps.append(("compile", "run_dataform"))
-        deps.append(("run_dataform", "end"))
-        return deps
+            return [("compile", "validate"), ("validate", "run_dataform")]
+        return [("compile", "run_dataform")]
 ```
+
+La sous-classe ne nomme jamais `start` ni `end`. La mère câble les arêtes internes du type, puis **connecte automatiquement** `start` aux tâches d'entrée (sans amont interne) et les tâches de sortie (sans aval interne) vers `end` — ce boilerplate est écrit une fois, pas dans chaque type.
 
 **Chaque type de flux implémente exactement trois méthodes** — rien de plus :
 
 - une propriété **`task_ids`** — les tâches qu'il apporte (peut dépendre de la config) ;
 - **`make_task(task_id)`** — renvoie l'unique operator d'une tâche ;
-- **`get_dependencies()`** — les arêtes `(amont, aval)`, y compris celles vers `start`/`end`.
+- **`get_dependencies()`** — les arêtes `(amont, aval)` **entre ses propres tâches** (jamais `start`/`end`).
 
-…plus sa propre **dataclass de config**. Tout le reste est dans la mère : le DAG, les tâches `start`/`end`, et `set_dependencies()` qui applique les arêtes. `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme), donc un nouveau type est une petite classe ciblée — pas un nouveau DAG complet.
+…plus sa propre **dataclass de config**. Tout le reste est dans la mère : le DAG, les tâches `start`/`end`, et `set_dependencies()` qui applique les arêtes internes puis connecte automatiquement `start`/`end`. `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme), donc un nouveau type est une petite classe ciblée — pas un nouveau DAG complet.
 
 Et `build()` ne prend aucun argument : il lit toujours `get_parsing_context().task_id`. Sur le scheduler il vaut `None` → tout le DAG. Sur le worker, Composer parse le fichier une fois par tâche et renseigne `task_id` → seule cette tâche est construite, ce qui garde le parsing léger.
 

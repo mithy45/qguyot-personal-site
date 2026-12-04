@@ -87,23 +87,21 @@ class DataformBuilder(DagBuilder):
     def make_task(self, task_id):
         ...  # dispatch to make_compile_task / make_validation_task / make_run_task
 
-    def get_dependencies(self):
-        deps = [("start", "compile")]
+    def get_dependencies(self):              # only edges between its own tasks
         if self.config.enable_validation:
-            deps += [("compile", "validate"), ("validate", "run_dataform")]
-        else:
-            deps.append(("compile", "run_dataform"))
-        deps.append(("run_dataform", "end"))
-        return deps
+            return [("compile", "validate"), ("validate", "run_dataform")]
+        return [("compile", "run_dataform")]
 ```
+
+The subclass never names `start` or `end`. The mother wires the kind's internal edges, then **auto-connects** `start` to the entry task(s) (no internal upstream) and the exit task(s) (no internal downstream) to `end` — so that boilerplate is written once, not in every kind.
 
 **Each flow kind implements exactly three methods** — nothing more:
 
 - a **`task_ids`** property — the tasks it contributes (can depend on the config);
 - **`make_task(task_id)`** — returns the single operator for one task id;
-- **`get_dependencies()`** — the `(upstream, downstream)` edges, including those to `start`/`end`.
+- **`get_dependencies()`** — the `(upstream, downstream)` edges **between its own tasks** (never `start`/`end`).
 
-…plus its own **config dataclass**. Everything else lives in the mother: the DAG, the `start`/`end` tasks, and `set_dependencies()` which applies the edges. `self.make_task(...)` resolves to the subclass's method (plain polymorphism), so a new kind is a small, focused class — not another full DAG.
+…plus its own **config dataclass**. Everything else lives in the mother: the DAG, the `start`/`end` tasks, and `set_dependencies()` which applies the internal edges and auto-connects `start`/`end`. `self.make_task(...)` resolves to the subclass's method (plain polymorphism), so a new kind is a small, focused class — not another full DAG.
 
 And `build()` takes no argument: it always reads `get_parsing_context().task_id`. On the scheduler it's `None` → the whole DAG. On the worker, Composer parses the file once per task and sets `task_id` → only that task is built, which keeps parsing cheap.
 
