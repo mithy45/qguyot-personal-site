@@ -34,8 +34,6 @@ La config est une **dataclass auto-validante** par type de flux : on construit u
 
 ```python
 class DagBuilder:                                    # la mère
-    BOOKENDS = ("start", "end")
-
     def build(self):
         task_id = get_parsing_context().task_id      # défini sur le worker
         with self._dag:                              # le DAG, instancié une seule fois
@@ -43,15 +41,19 @@ class DagBuilder:                                    # la mère
             if task_id is not None:
                 tasks[task_id] = self._build_task(task_id)  # seulement cette tâche
             else:
-                for tid in [*self.BOOKENDS, *self.task_ids]:
+                tasks["start"] = self._build_task("start")
+                tasks["end"] = self._build_task("end")
+                for tid in self.task_ids:
                     tasks[tid] = self._build_task(tid)
                 self.set_dependencies(tasks)               # la mère câble les arêtes
         return self._dag
 
     def _build_task(self, task_id):
-        # start/end appartiennent à la mère ; le reste est du ressort du type.
-        if task_id in self.BOOKENDS:
-            return EmptyOperator(task_id=task_id)
+        # start/end sont à la mère — EmptyOperator ici, mais rien ne l'impose.
+        if task_id == "start":
+            return EmptyOperator(task_id="start")
+        if task_id == "end":
+            return EmptyOperator(task_id="end")
         return self.make_task(task_id)
 ```
 
