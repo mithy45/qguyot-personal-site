@@ -30,6 +30,19 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
 
 La config est une **dataclass auto-validante** par type de flux : on construit un `DataformConfig` et il vérifie ses propres exigences immédiatement — un projet ou un repository manquant échoue tout de suite, pas à mi-chemin de la construction du DAG.
 
+```python
+@dataclass
+class DataformConfig(DagConfig):          # DagConfig porte name, schedule, assets...
+    project: str = ""
+    region: str = ""
+    repository: str = ""
+
+    def __post_init__(self):
+        super().__post_init__()           # valide d'abord les champs communs
+        if not (self.project and self.region and self.repository):
+            raise ValueError("un flux Dataform exige project, region et repository")
+```
+
 ## Une classe mère, puis une classe par type de flux
 
 ```python
@@ -84,7 +97,13 @@ class DataformBuilder(DagBuilder):
         return deps
 ```
 
-`self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme) ; la mère ne fait que déclarer le contrat. Un nouveau type devient une petite classe ciblée — pas un nouveau DAG complet.
+**Chaque type de flux implémente exactement trois méthodes** — rien de plus :
+
+- une propriété **`task_ids`** — les tâches qu'il apporte (peut dépendre de la config) ;
+- **`make_task(task_id)`** — renvoie l'unique operator d'une tâche ;
+- **`get_dependencies()`** — les arêtes `(amont, aval)`, y compris celles vers `start`/`end`.
+
+…plus sa propre **dataclass de config**. Tout le reste est dans la mère : le DAG, les tâches `start`/`end`, et `set_dependencies()` qui applique les arêtes. `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme), donc un nouveau type est une petite classe ciblée — pas un nouveau DAG complet.
 
 Et `build()` ne prend aucun argument : il lit toujours `get_parsing_context().task_id`. Sur le scheduler il vaut `None` → tout le DAG. Sur le worker, Composer parse le fichier une fois par tâche et renseigne `task_id` → seule cette tâche est construite, ce qui garde le parsing léger.
 
@@ -101,9 +120,21 @@ Ainsi `orders_daily_enrichment` produit `bq://sales/mart/orders_enriched`, et un
 
 Un schéma courant consiste à exécuter le CLI Dataform dans un conteneur sur Cloud Run, lancé par le DAG. Ça marche, mais c'est un service de plus à construire, déployer, superviser et faire échouer. L'**API managée Dataform** permet de compiler et d'invoquer un workspace **directement depuis une tâche** (`DataformCreateCompilationResultOperator` → `DataformCreateWorkflowInvocationOperator`). Une tâche = un operator, la tâche de run *est* le run Dataform, et c'est elle qui émet les Assets de sortie. Une pièce mobile en moins.
 
-## Où le DAG est généré
+## Faire tourner sur Cloud Composer
 
-Chaque repo de flux possède sa config et un petit fichier DAG — quatre lignes qui construisent le DAG. La **CI/CD le déploie sur le bucket GCS de Cloud Composer** ; Composer découvre le DAG et la librairie partagée (synchronisée sur le même environnement) transforme la config en DAG. Le repo de flux ne porte aucun code d'orchestration.
+Deux dossiers, une règle chacun :
+
+- La **librairie partagée** va dans le dossier **`plugins/`** de l'environnement — Composer met `plugins/` sur le PYTHONPATH, donc `from dagbuilders import ...` fonctionne directement.
+- Le **fichier DAG de chaque flux** (avec sa config) va dans **`dags/`** — quatre lignes qui construisent le DAG.
+
+Sur **GCP Composer**, les deux sont synchronisés via le **bucket GCS** de l'environnement (`gs://<composer-bucket>/plugins/` et `gs://<composer-bucket>/dags/`), typiquement par la CI/CD. **En local**, le CLI `composer-dev` te donne les mêmes dossiers `plugins/` et `dags/` où déposer la lib et les DAGs. Même structure, même code.
+
+Deux pièges Airflow te mordent en silence — je suis tombé sur les deux en testant sur un Composer local (Airflow 3) :
+
+- **Imports absolus dans la librairie.** Composer importe chaque fichier de `plugins/` individuellement, pas comme un package : un import relatif (`from ..builder import ...`) lève *attempted relative import with no known parent package*. Importe par le nom du package — `from dagbuilders.builder import ...` — ça se résout via le PYTHONPATH quelle que soit la façon dont le fichier est chargé.
+- **Le mot « airflow » dans chaque fichier DAG.** Le `safe_mode` d'Airflow ne parse un fichier de `dags/` que s'il contient **à la fois** `"airflow"` et `"dag"`. Un fichier qui se contente d'importer ta lib et d'appeler `.build()` peut ne contenir ni l'un ni l'autre — et Airflow le saute **sans erreur et sans DAG**. Un commentaire d'une ligne (`# Airflow DAG`) suffit.
+
+Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** — le build complet du DAG, la tâche de validation conditionnelle, et le parse mono-tâche côté worker.
 
 ## Le code
 

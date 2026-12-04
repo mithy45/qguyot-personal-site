@@ -30,6 +30,19 @@ A team describes *what* its flow needs in a short config, and the platform gener
 
 The config is a **self-validating dataclass** per flow kind: build a `DataformConfig` and it checks its own requirements on the spot — a missing project or repository fails loudly, not halfway through building the DAG.
 
+```python
+@dataclass
+class DataformConfig(DagConfig):          # DagConfig holds name, schedule, assets...
+    project: str = ""
+    region: str = ""
+    repository: str = ""
+
+    def __post_init__(self):
+        super().__post_init__()           # validates the common fields first
+        if not (self.project and self.region and self.repository):
+            raise ValueError("a Dataform flow needs project, region and repository")
+```
+
 ## A mother builder, then one class per flow kind
 
 ```python
@@ -84,7 +97,13 @@ class DataformBuilder(DagBuilder):
         return deps
 ```
 
-`self.make_task(...)` resolves to the subclass's method (plain polymorphism); the mother only declares the contract. A new kind is a small, focused class — not another full DAG.
+**Each flow kind implements exactly three methods** — nothing more:
+
+- a **`task_ids`** property — the tasks it contributes (can depend on the config);
+- **`make_task(task_id)`** — returns the single operator for one task id;
+- **`get_dependencies()`** — the `(upstream, downstream)` edges, including those to `start`/`end`.
+
+…plus its own **config dataclass**. Everything else lives in the mother: the DAG, the `start`/`end` tasks, and `set_dependencies()` which applies the edges. `self.make_task(...)` resolves to the subclass's method (plain polymorphism), so a new kind is a small, focused class — not another full DAG.
 
 And `build()` takes no argument: it always reads `get_parsing_context().task_id`. On the scheduler it's `None` → the whole DAG. On the worker, Composer parses the file once per task and sets `task_id` → only that task is built, which keeps parsing cheap.
 
@@ -101,9 +120,21 @@ So `orders_daily_enrichment` produces `bq://sales/mart/orders_enriched`, and a `
 
 A common approach is to run the Dataform CLI inside a container on Cloud Run, launched by the DAG. It works, but it's an extra service to build, deploy, monitor and fail. The managed **Dataform API** lets you compile and invoke a workspace **straight from a task** (`DataformCreateCompilationResultOperator` → `DataformCreateWorkflowInvocationOperator`). One task = one operator, the run task *is* the Dataform run, and it's the task that emits the output Assets. One less moving part.
 
-## Where the DAG is generated
+## Running it on Cloud Composer
 
-Each flow repo owns its config and a tiny DAG file — four lines that build the DAG. The **CI/CD ships it to the Cloud Composer bucket on GCS**; Composer discovers the DAG and the shared library (synced to the same environment) turns the config into the DAG. The flow repo carries no orchestration code of its own.
+Two folders, one rule each:
+
+- The **shared library** goes to the environment's **`plugins/`** folder — Composer puts `plugins/` on the Python path, so `from dagbuilders import ...` just works.
+- Each **flow's DAG file** (plus its config) goes to **`dags/`** — four lines that build the DAG.
+
+On **GCP Composer**, both are synced through the environment's **GCS bucket** (`gs://<composer-bucket>/plugins/` and `gs://<composer-bucket>/dags/`), typically by CI/CD. **Locally**, the `composer-dev` CLI gives you the same `plugins/` and `dags/` folders to drop them in. Same layout, same code.
+
+Two Airflow quirks will bite you silently — I hit both while testing this on a local Composer (Airflow 3):
+
+- **Use absolute imports inside the library.** Composer imports each file in `plugins/` on its own, not as part of a package, so a relative import (`from ..builder import ...`) raises *attempted relative import with no known parent package*. Import by the package name instead — `from dagbuilders.builder import ...` — it resolves through the path however the file is loaded.
+- **Put the word "airflow" in every DAG file.** Airflow's `safe_mode` only parses a file in `dags/` if it contains both `"airflow"` and `"dag"`. A file that merely imports your library and calls `.build()` can contain neither — and Airflow skips it with **no error and no DAG**. A one-line comment (`# Airflow DAG`) is enough.
+
+Everything above was **verified on a real Airflow 3 environment** — the whole-DAG build, the conditional validation task, and the single-task worker parse.
 
 ## The code
 
