@@ -1,6 +1,6 @@
 ---
 title: "Industrialiser Airflow : générez vos DAGs depuis une config, ne les écrivez plus à la main"
-summary: "Écrire un DAG Airflow à la main pour chaque flux ne passe pas à l'échelle. Une classe mère DagBuilder + un DataformBuilder transforment une config courte et validée en DAG complet — avec les Assets Airflow pour le chaînage et Dataform lancé directement dans la tâche."
+summary: "Écrire un DAG Airflow à la main pour chaque flux ne passe pas à l'échelle. Une classe mère DagBuilder + un IngestionBuilder transforment une config courte et validée en DAG complet — avec les Assets Airflow pour le chaînage et des operators de provider lancés directement dans chaque tâche."
 date: 2026-12-03
 lang: "fr"
 tag: "Platform engineering"
@@ -16,31 +16,35 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
 
 ```json
 {
-  "name": "orders_daily_enrichment",
-  "input_assets": ["bq://sales/raw/orders"],
-  "output_assets": ["bq://sales/mart/orders_enriched"],
-  "dataform": {
+  "name": "customers_daily_ingest",
+  "output_assets": ["bq://crm/raw/customers"],
+  "ingestion": {
     "project": "data-platform-prod",
-    "region": "europe-west1",
-    "repository": "sales-transformations",
-    "tag": "orders_enriched"
+    "dataset": "crm_raw",
+    "table": "customers",
+    "source_bucket": "data-platform-landing",
+    "source_objects": ["crm/customers/*.json"],
+    "source_format": "NEWLINE_DELIMITED_JSON",
+    "enable_check": true
   }
 }
 ```
 
-La config est une **dataclass auto-validante** par type de flux : on construit un `DataformConfig` et il vérifie ses propres exigences immédiatement — un projet ou un repository manquant échoue tout de suite, pas à mi-chemin de la construction du DAG.
+La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un dataset ou un bucket source manquant échoue tout de suite, pas à mi-chemin de la construction du DAG.
 
 ```python
 @dataclass
-class DataformConfig(DagConfig):          # DagConfig porte name, schedule, assets...
+class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, assets...
     project: str = ""
-    region: str = ""
-    repository: str = ""
+    dataset: str = ""
+    table: str = ""
+    source_bucket: str = ""
 
     def __post_init__(self):
         super().__post_init__()           # valide d'abord les champs communs
-        if not (self.project and self.region and self.repository):
-            raise ValueError("un flux Dataform exige project, region et repository")
+        missing = [k for k in ("project", "dataset", "table", "source_bucket") if not getattr(self, k)]
+        if missing:
+            raise ValueError(f"un flux d'ingestion exige {', '.join(missing)}")
 ```
 
 ## Une classe mère, puis une classe par type de flux
@@ -72,25 +76,24 @@ class DagBuilder:                                    # la mère
 
 La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, les tâches `start`/`end`, et surtout le câblage réel (`set_dependencies` applique les arêtes, y compris celles vers `start` et `end`).
 
-Une **classe fille `DataformBuilder`** déclare ses tâches et ses arêtes comme de la donnée, ce qui les rend **conditionnelles à la config** :
+Une **classe fille `IngestionBuilder`** déclare ses tâches et ses arêtes comme de la donnée, ce qui les rend **conditionnelles à la config** :
 
 ```python
-class DataformBuilder(DagBuilder):
+class IngestionBuilder(DagBuilder):
     @property
     def task_ids(self):
-        ids = ["compile"]
-        if self.config.enable_validation:
-            ids.append("validate")       # une tâche en plus, seulement si activée
-        ids.append("run_dataform")
+        ids = ["extract", "load"]
+        if self.config.enable_check:
+            ids.append("check")          # une tâche en plus, seulement si activée
         return ids
 
     def make_task(self, task_id):
-        ...  # dispatch vers make_compile_task / make_validation_task / make_run_task
+        ...  # dispatch vers make_extract_task / make_load_task / make_check_task
 
     def get_dependencies(self):              # uniquement les arêtes entre ses tâches
-        if self.config.enable_validation:
-            return [("compile", "validate"), ("validate", "run_dataform")]
-        return [("compile", "run_dataform")]
+        if self.config.enable_check:
+            return [("extract", "load"), ("load", "check")]
+        return [("extract", "load")]
 ```
 
 La sous-classe ne nomme jamais `start` ni `end`. La mère câble les arêtes internes du type, puis **connecte automatiquement** `start` aux tâches d'entrée (sans amont interne) et les tâches de sortie (sans aval interne) vers `end` — ce boilerplate est écrit une fois, pas dans chaque type.
@@ -110,13 +113,22 @@ Et `build()` ne prend aucun argument : il lit toujours `get_parsing_context().ta
 Au lieu d'un bus de messages séparé, on s'appuie sur les **Assets natifs d'Airflow** (le scheduling orienté données, mûri avec Airflow 3) :
 
 - Les **Assets d'entrée** (optionnels) pilotent le scheduling : un flux démarre quand ses entrées sont *rafraîchies*, pas à l'horloge.
-- Les **Assets de sortie** sont émis par la tâche de run : terminer le run les met à jour, ce qui **déclenche automatiquement tout flux aval** schedulé sur ces assets.
+- Les **Assets de sortie** sont émis par la **tâche terminale** : terminer le flux les met à jour, ce qui **déclenche automatiquement tout flux aval** schedulé sur ces assets.
 
-Ainsi `orders_daily_enrichment` produit `bq://sales/mart/orders_enriched`, et un flux `customers_segmentation` qui le liste en Asset d'entrée démarre tout seul, dès que la donnée est prête. Pas de cron à deviner, pas de glu.
+Ainsi `customers_daily_ingest` produit `bq://crm/raw/customers`, et n'importe quel flux aval qui le liste en Asset d'entrée démarre tout seul, dès que la donnée est prête. Pas de cron à deviner, pas de glu.
 
-## Lancer Dataform directement — sans détour par Cloud Run
+Un détail à voler : l'Asset de sortie est émis par la tâche **terminale**. Avec un contrôle qualité activé, c'est la tâche `check` — donc les flux aval ne se déclenchent qu'une fois la donnée **chargée *et* validée**, jamais sur de la donnée brute non vérifiée.
 
-Un schéma courant consiste à exécuter le CLI Dataform dans un conteneur sur Cloud Run, lancé par le DAG. Ça marche, mais c'est un service de plus à construire, déployer, superviser et faire échouer. L'**API managée Dataform** permet de compiler et d'invoquer un workspace **directement depuis une tâche** (`DataformCreateCompilationResultOperator` → `DataformCreateWorkflowInvocationOperator`). Une tâche = un operator, la tâche de run *est* le run Dataform, et c'est elle qui émet les Assets de sortie. Une pièce mobile en moins.
+## Un operator par tâche — sans launcher maison au milieu
+
+La tentation courante : emballer la logique d'ingestion dans un conteneur, le déployer sur un service (Cloud Run ou autre), et faire appeler ce service par le DAG. Ça marche, mais c'est un service de plus à construire, déployer, superviser et faire échouer. À la place, chaque tâche est un unique **operator managé de provider** : `extract` stage la source dans GCS, `load` est un `GCSToBigQueryOperator`, `check` est un `BigQueryCheckOperator`. Une tâche = un operator, la tâche `load` *est* le chargement, et la tâche terminale émet les Assets de sortie. Une pièce mobile en moins.
+
+```
+start → extract → load → [check] → end
+                           └ la tâche terminale émet les Assets de sortie en cas de succès
+
+[check] n'apparaît que si enable_check est activé
+```
 
 ## Faire tourner sur Cloud Composer
 
@@ -132,11 +144,11 @@ Deux pièges Airflow te mordent en silence — je suis tombé sur les deux en te
 - **Imports absolus dans la librairie.** Composer importe chaque fichier de `plugins/` individuellement, pas comme un package : un import relatif (`from ..builder import ...`) lève *attempted relative import with no known parent package*. Importe par le nom du package — `from dagbuilders.builder import ...` — ça se résout via le PYTHONPATH quelle que soit la façon dont le fichier est chargé.
 - **Le mot « airflow » dans chaque fichier DAG.** Le `safe_mode` d'Airflow ne parse un fichier de `dags/` que s'il contient **à la fois** `"airflow"` et `"dag"`. Un fichier qui se contente d'importer ta lib et d'appeler `.build()` peut ne contenir ni l'un ni l'autre — et Airflow le saute **sans erreur et sans DAG**. Un commentaire d'une ligne (`# Airflow DAG`) suffit.
 
-Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** — le build complet du DAG, la tâche de validation conditionnelle, et le parse mono-tâche côté worker.
+Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** — le build complet du DAG, la tâche de contrôle conditionnelle, et le parse mono-tâche côté worker.
 
 ## Le code
 
 Deux petits repos publics, écrits de zéro pour illustrer l'approche :
 
-- **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — la librairie : `DagBuilder`, `DataformBuilder`, la config auto-validante, un demo exécutable et des tests.
+- **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — la librairie : `DagBuilder`, `IngestionBuilder`, la config auto-validante, un demo exécutable et des tests.
 - **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — un repo de flux exemple : un `flow.json`, un fichier DAG de quatre lignes, le reste généré par la librairie.
