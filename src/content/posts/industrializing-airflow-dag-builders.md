@@ -34,36 +34,41 @@ The config is a **self-validating dataclass** per flow kind: build a `DataformCo
 
 ```python
 class DagBuilder:
-    def build(self, task_id=None):
-        with self._dag() as dag:
+    def __init__(self, config):
+        self.config = config
+        self._dag = self._init_dag()                 # the DAG, instantiated once
+
+    def build(self):
+        task_id = get_parsing_context().task_id      # set on the worker
+        with self._dag:
             if task_id is not None:
-                self._make(task_id)                 # build just one task
+                self._make(task_id)                  # minimalist: only that task
             else:
-                ids = ["start", *self.task_ids, "end"]
-                tasks = [self._make(i) for i in ids]
-                for up, down in zip(tasks, tasks[1:]):
-                    up >> down                       # start >> ... >> end
-        return dag
+                start = EmptyOperator(task_id="start")
+                end = EmptyOperator(task_id="end")
+                self.wire(start, end)                # the subclass owns dependencies
+        return self._dag
 ```
 
-The **mother class, `DagBuilder`**, owns everything identical across flow kinds: the DAG envelope, data-aware scheduling, and the two mandatory bookend tasks — a `start` and an `end` `EmptyOperator` that every flow gets for free.
+The **mother class, `DagBuilder`**, owns everything identical across flow kinds: the DAG (instantiated once), data-aware scheduling, and the two mandatory bookend tasks — a `start` and an `end` `EmptyOperator`.
 
-A **kind subclass, `DataformBuilder`**, only declares its task ids and returns **one operator per task**:
+A **kind subclass, `DataformBuilder`**, implements two things — `make_task(task_id)`, which returns **one operator per task**, and `wire()`, which **owns the dependencies**:
 
 ```python
 class DataformBuilder(DagBuilder):
-    task_ids = ["compile", "run_dataform"]
-
     def make_task(self, task_id):
         if task_id == "compile":
             return DataformCreateCompilationResultOperator(...)
         if task_id == "run_dataform":
             return DataformCreateWorkflowInvocationOperator(..., outlets=output_assets)
+
+    def wire(self, start, end):
+        start >> self.make_task("compile") >> self.make_task("run_dataform") >> end
 ```
 
-A new kind is a small, focused class — not another full DAG. That's the whole industrialization gain: write the shared mechanics once, reuse them everywhere, fix them in one place.
+`self.make_task(...)` resolves to the subclass's method (plain polymorphism); the mother only declares the contract. A new kind is a small, focused class — not another full DAG.
 
-Note the `task_id` argument: `build()` builds the whole DAG, `build(task_id=...)` builds a single task. On Cloud Composer the DAG file is parsed over and over, so building one task at a time keeps parsing cheap.
+And `build()` takes no argument: it always reads `get_parsing_context().task_id`. On the scheduler it's `None` → the whole DAG. On the worker, Composer parses the file once per task and sets `task_id` → only that task is built, which keeps parsing cheap.
 
 ## Chaining flows with Airflow Assets
 

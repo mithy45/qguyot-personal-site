@@ -34,36 +34,41 @@ La config est une **dataclass auto-validante** par type de flux : on construit u
 
 ```python
 class DagBuilder:
-    def build(self, task_id=None):
-        with self._dag() as dag:
+    def __init__(self, config):
+        self.config = config
+        self._dag = self._init_dag()                 # le DAG, instancié une seule fois
+
+    def build(self):
+        task_id = get_parsing_context().task_id      # défini sur le worker
+        with self._dag:
             if task_id is not None:
-                self._make(task_id)                 # construit une seule tâche
+                self._make(task_id)                  # minimaliste : seulement cette tâche
             else:
-                ids = ["start", *self.task_ids, "end"]
-                tasks = [self._make(i) for i in ids]
-                for up, down in zip(tasks, tasks[1:]):
-                    up >> down                       # start >> ... >> end
-        return dag
+                start = EmptyOperator(task_id="start")
+                end = EmptyOperator(task_id="end")
+                self.wire(start, end)                # la sous-classe gère les dépendances
+        return self._dag
 ```
 
-La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : l'enveloppe du DAG, le scheduling orienté données, et les deux tâches obligatoires — un `start` et un `end` en `EmptyOperator` que chaque flux obtient gratuitement.
+La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, et les deux tâches obligatoires — un `start` et un `end` en `EmptyOperator`.
 
-Une **classe fille `DataformBuilder`** ne fait que déclarer ses task ids et renvoyer **un operator par tâche** :
+Une **classe fille `DataformBuilder`** implémente deux choses — `make_task(task_id)`, qui renvoie **un operator par tâche**, et `wire()`, qui **gère les dépendances** :
 
 ```python
 class DataformBuilder(DagBuilder):
-    task_ids = ["compile", "run_dataform"]
-
     def make_task(self, task_id):
         if task_id == "compile":
             return DataformCreateCompilationResultOperator(...)
         if task_id == "run_dataform":
             return DataformCreateWorkflowInvocationOperator(..., outlets=output_assets)
+
+    def wire(self, start, end):
+        start >> self.make_task("compile") >> self.make_task("run_dataform") >> end
 ```
 
-Un nouveau type devient une petite classe ciblée — pas un nouveau DAG complet. C'est tout le gain d'industrialisation : écrire la mécanique partagée une fois, la réutiliser partout, la corriger à un seul endroit.
+`self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme) ; la mère ne fait que déclarer le contrat. Un nouveau type devient une petite classe ciblée — pas un nouveau DAG complet.
 
-Noter l'argument `task_id` : `build()` construit tout le DAG, `build(task_id=...)` construit une seule tâche. Sur Cloud Composer, le fichier DAG est parsé en boucle — construire une tâche à la fois garde le parsing léger.
+Et `build()` ne prend aucun argument : il lit toujours `get_parsing_context().task_id`. Sur le scheduler il vaut `None` → tout le DAG. Sur le worker, Composer parse le fichier une fois par tâche et renseigne `task_id` → seule cette tâche est construite, ce qui garde le parsing léger.
 
 ## Chaîner les flux avec les Assets Airflow
 
