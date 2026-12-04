@@ -34,19 +34,25 @@ The config is a **self-validating dataclass** per flow kind: build a `DataformCo
 
 ```python
 class DagBuilder:                                    # the mother
+    BOOKENDS = ("start", "end")
+
     def build(self):
         task_id = get_parsing_context().task_id      # set on the worker
         with self._dag:                              # the DAG, instantiated once
             tasks = {}
             if task_id is not None:
-                tasks[task_id] = self.make_task(task_id)   # only that task
+                tasks[task_id] = self._build_task(task_id)  # only that task
             else:
-                tasks["start"] = EmptyOperator(task_id="start")
-                tasks["end"] = EmptyOperator(task_id="end")
-                for tid in self.task_ids:
-                    tasks[tid] = self.make_task(tid)
+                for tid in [*self.BOOKENDS, *self.task_ids]:
+                    tasks[tid] = self._build_task(tid)
                 self.set_dependencies(tasks)               # the mother wires the edges
         return self._dag
+
+    def _build_task(self, task_id):
+        # start/end belong to the mother; everything else is the kind's.
+        if task_id in self.BOOKENDS:
+            return EmptyOperator(task_id=task_id)
+        return self.make_task(task_id)
 ```
 
 The **mother class, `DagBuilder`**, owns everything identical across flow kinds: the DAG (instantiated once), data-aware scheduling, the `start`/`end` tasks, and — crucially — the actual chaining (`set_dependencies` applies the edges, including those to `start` and `end`).
