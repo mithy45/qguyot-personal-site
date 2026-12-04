@@ -27,20 +27,20 @@ export const fr: Content = {
   capabilities: [
     {
       title: "Industrialisation",
-      body: "Je conçois et architecture des patterns que les équipes produit réutilisent en autonomie. Exemple : une librairie Airflow qui génère un DAG complet à partir d'un simple fichier de configuration — un repo = un usage d'un pattern. Les équipes livrent leurs flux sans réécrire la plomberie, et la standardisation est garantie par construction.",
+      body: "Des fondations partagées que les équipes produit réutilisent en autonomie : une équipe décrit son flux dans une simple config et obtient un pipeline complet, prêt pour la production — construit une fois, maintenu pour tous. Standardisation par construction, aucune plomberie à réécrire.",
       href: "blog/industrialiser-ses-dags-airflow",
     },
     {
       title: "Migrations & modernisation",
-      body: "Déplacer une stack ou une fleet de pipelines un pas à la fois, tests d'abord, l'ancien et le nouveau côte à côte. Du SQL exécuté dans BigQuery vers Dataform, de pipelines Airflow vers une architecture standardisée compatible Airflow 3.",
+      body: "Déplacer une stack, un entrepôt ou une fleet de pipelines un pas à la fois — tests d'abord, l'ancien et le nouveau côte à côte, pour que rien ne casse en production.",
     },
     {
       title: "Plateformes de données orientées événements",
-      body: "Ingestion continue et traitements à l'échelle : capture de changements (CDC) avec Datastream, pipelines batch et streaming en Java / Apache Beam sur Dataflow, historique conservé et rejouable dans BigQuery.",
+      body: "Des flux qui démarrent quand leurs entrées sont réellement prêtes et annoncent ce qu'ils produisent — les pipelines s'enchaînent d'eux-mêmes, l'aval travaille sur de la donnée fraîche, et l'historique peut être rejoué.",
     },
     {
       title: "Orchestration & fiabilité",
-      body: "Des traitements longs comme du code : Cloud Composer orchestrant Dataform, Cloud Run Jobs et Dataflow, avec tests d'intégration et de non-régression (Cucumber), supervision et reprise. L'objectif : des chaînes qui tournent sans surveillance.",
+      body: "Des traitements longs comme du code : planifiés, supervisés, avec reprise sur erreur, et des tests qui attrapent une régression avant la production. L'objectif : des chaînes qui tournent sans surveillance.",
     },
   ],
   certifications: [

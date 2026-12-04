@@ -27,20 +27,20 @@ export const en: Content = {
   capabilities: [
     {
       title: "Industrialization",
-      body: "I design and architect patterns that product teams reuse on their own. Example: an Airflow library that generates a full DAG from a single configuration file — one repo = one use of a pattern. Teams ship their data flows without rewriting the plumbing, and standardization is guaranteed by construction.",
+      body: "Shared foundations that product teams reuse on their own: a team describes its data flow in a simple config and gets a full, production-grade pipeline — built once, kept up to date for everyone. Standardization by construction, no plumbing to rewrite.",
       href: "blog/industrializing-airflow-dag-builders",
     },
     {
       title: "Migrations & modernization",
-      body: "Moving a stack or a fleet of pipelines one step at a time, tests first, old and new running side by side. From SQL run directly in BigQuery to Dataform, from Airflow pipelines to a standardized Airflow 3 architecture.",
+      body: "Moving a stack, a warehouse or a fleet of pipelines one step at a time — tests first, the old and the new running side by side, so nothing breaks in production.",
     },
     {
       title: "Event-driven data platforms",
-      body: "Continuous ingestion and processing at scale: change data capture (CDC) with Datastream, batch and streaming pipelines in Java / Apache Beam on Dataflow, history kept and replayable in BigQuery.",
+      body: "Data flows that start when their inputs are actually ready and announce what they produce — so pipelines chain themselves, downstream work runs on fresh data, and history can be replayed.",
     },
     {
       title: "Orchestration & reliability",
-      body: "Long-running processing as code: Cloud Composer orchestrating Dataform, Cloud Run Jobs and Dataflow, with integration and non-regression tests (Cucumber), monitoring and recovery. The goal: pipelines that run unattended.",
+      body: "Long-running data processing as code: scheduled, monitored, with retries and recovery, and tests that catch a regression before production. The goal: pipelines that run unattended.",
     },
   ],
   certifications: [
