@@ -33,37 +33,47 @@ The config is a **self-validating dataclass** per flow kind: build a `DataformCo
 ## A mother builder, then one class per flow kind
 
 ```python
-class DagBuilder:
-    def __init__(self, config):
-        self.config = config
-        self._dag = self._init_dag()                 # the DAG, instantiated once
-
+class DagBuilder:                                    # the mother
     def build(self):
         task_id = get_parsing_context().task_id      # set on the worker
-        with self._dag:
+        with self._dag:                              # the DAG, instantiated once
+            tasks = {}
             if task_id is not None:
-                self._make(task_id)                  # minimalist: only that task
+                tasks[task_id] = self.make_task(task_id)   # only that task
             else:
-                start = EmptyOperator(task_id="start")
-                end = EmptyOperator(task_id="end")
-                self.wire(start, end)                # the subclass owns dependencies
+                tasks["start"] = EmptyOperator(task_id="start")
+                tasks["end"] = EmptyOperator(task_id="end")
+                for tid in self.task_ids:
+                    tasks[tid] = self.make_task(tid)
+                self.set_dependencies(tasks)               # the mother wires the edges
         return self._dag
 ```
 
-The **mother class, `DagBuilder`**, owns everything identical across flow kinds: the DAG (instantiated once), data-aware scheduling, and the two mandatory bookend tasks — a `start` and an `end` `EmptyOperator`.
+The **mother class, `DagBuilder`**, owns everything identical across flow kinds: the DAG (instantiated once), data-aware scheduling, the `start`/`end` tasks, and — crucially — the actual chaining (`set_dependencies` applies the edges, including those to `start` and `end`).
 
-A **kind subclass, `DataformBuilder`**, implements two things — `make_task(task_id)`, which returns **one operator per task**, and `wire()`, which **owns the dependencies**:
+A **kind subclass, `DataformBuilder`**, declares its tasks and edges as data, letting both be **conditional on the config**:
 
 ```python
 class DataformBuilder(DagBuilder):
-    def make_task(self, task_id):
-        if task_id == "compile":
-            return DataformCreateCompilationResultOperator(...)
-        if task_id == "run_dataform":
-            return DataformCreateWorkflowInvocationOperator(..., outlets=output_assets)
+    @property
+    def task_ids(self):
+        ids = ["compile"]
+        if self.config.enable_validation:
+            ids.append("validate")       # an extra task, only when configured
+        ids.append("run_dataform")
+        return ids
 
-    def wire(self, start, end):
-        start >> self.make_task("compile") >> self.make_task("run_dataform") >> end
+    def make_task(self, task_id):
+        ...  # dispatch to make_compile_task / make_validation_task / make_run_task
+
+    def get_dependencies(self):
+        deps = [("start", "compile")]
+        if self.config.enable_validation:
+            deps += [("compile", "validate"), ("validate", "run_dataform")]
+        else:
+            deps.append(("compile", "run_dataform"))
+        deps.append(("run_dataform", "end"))
+        return deps
 ```
 
 `self.make_task(...)` resolves to the subclass's method (plain polymorphism); the mother only declares the contract. A new kind is a small, focused class — not another full DAG.

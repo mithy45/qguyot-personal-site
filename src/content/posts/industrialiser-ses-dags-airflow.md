@@ -33,37 +33,47 @@ La config est une **dataclass auto-validante** par type de flux : on construit u
 ## Une classe mère, puis une classe par type de flux
 
 ```python
-class DagBuilder:
-    def __init__(self, config):
-        self.config = config
-        self._dag = self._init_dag()                 # le DAG, instancié une seule fois
-
+class DagBuilder:                                    # la mère
     def build(self):
         task_id = get_parsing_context().task_id      # défini sur le worker
-        with self._dag:
+        with self._dag:                              # le DAG, instancié une seule fois
+            tasks = {}
             if task_id is not None:
-                self._make(task_id)                  # minimaliste : seulement cette tâche
+                tasks[task_id] = self.make_task(task_id)   # seulement cette tâche
             else:
-                start = EmptyOperator(task_id="start")
-                end = EmptyOperator(task_id="end")
-                self.wire(start, end)                # la sous-classe gère les dépendances
+                tasks["start"] = EmptyOperator(task_id="start")
+                tasks["end"] = EmptyOperator(task_id="end")
+                for tid in self.task_ids:
+                    tasks[tid] = self.make_task(tid)
+                self.set_dependencies(tasks)               # la mère câble les arêtes
         return self._dag
 ```
 
-La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, et les deux tâches obligatoires — un `start` et un `end` en `EmptyOperator`.
+La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, les tâches `start`/`end`, et surtout le câblage réel (`set_dependencies` applique les arêtes, y compris celles vers `start` et `end`).
 
-Une **classe fille `DataformBuilder`** implémente deux choses — `make_task(task_id)`, qui renvoie **un operator par tâche**, et `wire()`, qui **gère les dépendances** :
+Une **classe fille `DataformBuilder`** déclare ses tâches et ses arêtes comme de la donnée, ce qui les rend **conditionnelles à la config** :
 
 ```python
 class DataformBuilder(DagBuilder):
-    def make_task(self, task_id):
-        if task_id == "compile":
-            return DataformCreateCompilationResultOperator(...)
-        if task_id == "run_dataform":
-            return DataformCreateWorkflowInvocationOperator(..., outlets=output_assets)
+    @property
+    def task_ids(self):
+        ids = ["compile"]
+        if self.config.enable_validation:
+            ids.append("validate")       # une tâche en plus, seulement si activée
+        ids.append("run_dataform")
+        return ids
 
-    def wire(self, start, end):
-        start >> self.make_task("compile") >> self.make_task("run_dataform") >> end
+    def make_task(self, task_id):
+        ...  # dispatch vers make_compile_task / make_validation_task / make_run_task
+
+    def get_dependencies(self):
+        deps = [("start", "compile")]
+        if self.config.enable_validation:
+            deps += [("compile", "validate"), ("validate", "run_dataform")]
+        else:
+            deps.append(("compile", "run_dataform"))
+        deps.append(("run_dataform", "end"))
+        return deps
 ```
 
 `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme) ; la mère ne fait que déclarer le contrat. Un nouveau type devient une petite classe ciblée — pas un nouveau DAG complet.
