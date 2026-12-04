@@ -26,7 +26,7 @@ export const fr: Content = {
   },
   capabilities: [
     {
-      title: "Patterns data en self-service",
+      title: "Industrialisation",
       body: "Je conçois et architecture des patterns que les équipes produit réutilisent en autonomie. Exemple : une librairie Airflow qui génère un DAG complet à partir d'un simple fichier de configuration — un repo = un usage d'un pattern. Les équipes livrent leurs flux sans réécrire la plomberie, et la standardisation est garantie par construction.",
       href: "blog/industrialiser-ses-dags-airflow",
     },

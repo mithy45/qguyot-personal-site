@@ -26,7 +26,7 @@ export const en: Content = {
   },
   capabilities: [
     {
-      title: "Self-service data patterns",
+      title: "Industrialization",
       body: "I design and architect patterns that product teams reuse on their own. Example: an Airflow library that generates a full DAG from a single configuration file — one repo = one use of a pattern. Teams ship their data flows without rewriting the plumbing, and standardization is guaranteed by construction.",
       href: "blog/industrializing-airflow-dag-builders",
     },
