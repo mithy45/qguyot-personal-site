@@ -140,7 +140,7 @@ Each task is a single, managed **provider operator**: `extract` stages the sourc
 
 The check query is **not** hard-coded in the builder. It lives in the flow's own **`check.sql`**, next to its `flow.json`, and the config *requires the file to exist* when the check is enabled. Teams own their data-quality assertion as plain SQL in their repo.
 
-One subtlety that matters on Composer: the SQL is **read once**, when the config is built, and its content is kept in memory. The builder never opens a file — so building the DAG, including the single-task parse a worker does, depends on nothing on disk. Assume the files are gone by build time; everything the DAG needs is already in memory.
+Each flow is a **folder** — its `flow.json`, its `check.sql` and the DAG file all travel together — so on Composer they land in `dags/<flow>/` and the paths always resolve. The SQL is **read once**, when the config is built, and kept in memory; the builder itself opens no file, so task construction (including the single-task parse a worker does) does no repeated I/O.
 
 ```
 [input Assets] ⇢ start → extract → load → [check] → end ⇢ one output Asset (= flow name)
@@ -154,7 +154,7 @@ One subtlety that matters on Composer: the SQL is **read once**, when the config
 Two folders, one rule each:
 
 - The **shared library** goes to the environment's **`plugins/`** folder — Composer puts `plugins/` on the Python path, so `from dagbuilders import ...` just works.
-- Each **flow's DAG file** (plus its `flow.json` and `check.sql`) goes to **`dags/`**.
+- Each **flow is a folder** (its DAG file + `flow.json` + `check.sql`) and goes to **`dags/`** as `dags/<flow>/` — the three files travel together, so the config can read its SQL at parse time.
 
 On **GCP Composer**, both are synced through the environment's **GCS bucket** (`gs://<composer-bucket>/plugins/` and `gs://<composer-bucket>/dags/`), typically by CI/CD. **Locally**, the `composer-dev` CLI gives you the same `plugins/` and `dags/` folders to drop them in. Same layout, same code.
 

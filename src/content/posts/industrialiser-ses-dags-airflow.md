@@ -140,7 +140,7 @@ Chaque tâche est un unique **operator managé de provider** : `extract` stage l
 
 La requête du check n'est **pas** codée en dur dans le builder. Elle vit dans le **`check.sql`** du flux, à côté de son `flow.json`, et la config *exige que le fichier existe* quand le check est activé. Les équipes possèdent leur assertion de qualité comme du SQL clair dans leur repo.
 
-Une subtilité qui compte sur Composer : le SQL est **lu une seule fois**, à la construction de la config, et son contenu est gardé en mémoire. Le builder n'ouvre jamais de fichier — donc construire le DAG, y compris le parse mono-tâche côté worker, ne dépend de rien sur le disque. Pars du principe que les fichiers ont disparu au moment du build ; tout ce dont le DAG a besoin est déjà en mémoire.
+Chaque flux est un **dossier** — son `flow.json`, son `check.sql` et le fichier DAG voyagent ensemble — donc sur Composer ils atterrissent dans `dags/<flux>/` et les chemins se résolvent toujours. Le SQL est **lu une seule fois**, à la construction de la config, et gardé en mémoire ; le builder lui-même n'ouvre aucun fichier, donc la construction des tâches (y compris le parse mono-tâche côté worker) ne refait aucune I/O.
 
 ```
 [Assets d'entrée] ⇢ start → extract → load → [check] → end ⇢ un Asset de sortie (= nom du flux)
@@ -154,7 +154,7 @@ Une subtilité qui compte sur Composer : le SQL est **lu une seule fois**, à la
 Deux dossiers, une règle chacun :
 
 - La **librairie partagée** va dans le dossier **`plugins/`** de l'environnement — Composer met `plugins/` sur le PYTHONPATH, donc `from dagbuilders import ...` fonctionne directement.
-- Le **fichier DAG de chaque flux** (avec son `flow.json` et son `check.sql`) va dans **`dags/`**.
+- **Chaque flux est un dossier** (son fichier DAG + `flow.json` + `check.sql`) et va dans **`dags/`** sous la forme `dags/<flux>/` — les trois fichiers voyagent ensemble, donc la config peut lire son SQL au parse.
 
 Sur **GCP Composer**, les deux sont synchronisés via le **bucket GCS** de l'environnement (`gs://<composer-bucket>/plugins/` et `gs://<composer-bucket>/dags/`), typiquement par la CI/CD. **En local**, le CLI `composer-dev` te donne les mêmes dossiers `plugins/` et `dags/` où déposer la lib et les DAGs. Même structure, même code.
 
