@@ -14,7 +14,7 @@ const allPosts = await getCollection("posts");
 const posts = allPosts
   .filter((post) => post.data.lang === lang)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const latestPosts = posts;
+const latestPosts = posts.slice(0, 4);
 
 const dateFmt = lang === "en" ? "en-US" : "fr-FR";
 const pageTitle = lang === "en"
