@@ -138,7 +138,9 @@ Ainsi `customers_daily_ingest` produit l'Asset `customers_daily_ingest`, et n'im
 
 Chaque tâche est un unique **operator managé de provider** : `extract` stage la source dans GCS, `load` est un `GCSToBigQueryOperator`, `check` est un `BigQueryCheckOperator`. Pas de conteneur maison, pas de service de plus à déployer et superviser — une tâche, un operator.
 
-La requête du check n'est **pas** codée en dur dans le builder. Elle vit dans le **`check.sql`** du flux, à côté de son `flow.json`, et la config *exige que le fichier existe* quand le check est activé. Les équipes possèdent leur assertion de qualité comme du SQL clair dans leur repo ; la librairie se contente de le lire et de câbler l'operator.
+La requête du check n'est **pas** codée en dur dans le builder. Elle vit dans le **`check.sql`** du flux, à côté de son `flow.json`, et la config *exige que le fichier existe* quand le check est activé. Les équipes possèdent leur assertion de qualité comme du SQL clair dans leur repo.
+
+Une subtilité qui compte sur Composer : le SQL est **lu une seule fois**, à la construction de la config, et son contenu est gardé en mémoire. Le builder n'ouvre jamais de fichier — donc construire le DAG, y compris le parse mono-tâche côté worker, ne dépend de rien sur le disque. Pars du principe que les fichiers ont disparu au moment du build ; tout ce dont le DAG a besoin est déjà en mémoire.
 
 ```
 [Assets d'entrée] ⇢ start → extract → load → [check] → end ⇢ un Asset de sortie (= nom du flux)

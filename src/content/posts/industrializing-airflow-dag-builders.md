@@ -138,7 +138,9 @@ So `customers_daily_ingest` produces the Asset `customers_daily_ingest`, and any
 
 Each task is a single, managed **provider operator**: `extract` stages the source into GCS, `load` is a `GCSToBigQueryOperator`, `check` is a `BigQueryCheckOperator`. No custom container, no extra service to deploy and monitor — one task, one operator.
 
-The check query is **not** hard-coded in the builder. It lives in the flow's own **`check.sql`**, next to its `flow.json`, and the config *requires the file to exist* when the check is enabled. Teams own their data-quality assertion as plain SQL in their repo; the library just reads it and wires the operator.
+The check query is **not** hard-coded in the builder. It lives in the flow's own **`check.sql`**, next to its `flow.json`, and the config *requires the file to exist* when the check is enabled. Teams own their data-quality assertion as plain SQL in their repo.
+
+One subtlety that matters on Composer: the SQL is **read once**, when the config is built, and its content is kept in memory. The builder never opens a file — so building the DAG, including the single-task parse a worker does, depends on nothing on disk. Assume the files are gone by build time; everything the DAG needs is already in memory.
 
 ```
 [input Assets] ⇢ start → extract → load → [check] → end ⇢ one output Asset (= flow name)
