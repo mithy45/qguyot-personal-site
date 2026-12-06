@@ -57,6 +57,10 @@ class DagBuilder:                                    # the mother
     def output_asset(self):
         return Asset(name=self.config.name)          # one per DAG, named after the flow
 
+    @property
+    def input_assets(self):
+        return [Asset(name=a) for a in self.config.input_assets]  # optional, upstream
+
     def build(self):
         task_id = get_parsing_context().task_id      # set on the worker
         with self._dag:                              # the DAG, instantiated once
@@ -73,7 +77,8 @@ class DagBuilder:                                    # the mother
 
     def _build_task(self, task_id):
         if task_id == "start":
-            return EmptyOperator(task_id="start")
+            # The flow's (optional) input Assets ride on `start` as inlets.
+            return EmptyOperator(task_id="start", inlets=self.input_assets)
         if task_id == "end":
             # The one output Asset rides on `end` as an outlet — see below.
             return EmptyOperator(task_id="end", outlets=[self.output_asset])
@@ -124,7 +129,7 @@ There's a subtle trick in the code above. `end` is an `EmptyOperator` — and Ai
 
 That output Asset is what connects flows — no separate message bus, just **Airflow's own Assets** (the data-aware scheduling that matured in Airflow 3):
 
-- **Input Assets** (optional, and the only Assets a flow configures) drive scheduling: a flow runs when its inputs are *refreshed*, not on a clock.
+- **Input Assets** (optional, and the only Assets a flow configures) drive scheduling: a flow runs when its inputs are *refreshed*, not on a clock. The mother also declares them as `inlets` on the `start` task — so the DAG's lineage shows, symmetrically, the Assets it consumes on `start` and the one it produces on `end`.
 - **The output Asset** is emitted by `end`: finishing the flow updates it, which **automatically triggers any downstream flow** scheduled on it.
 
 So `customers_daily_ingest` produces the Asset `customers_daily_ingest`, and any downstream flow that lists it as an input Asset just... starts, on its own, once the data is in and validated. No cron guessing, no glue.
@@ -136,8 +141,8 @@ Each task is a single, managed **provider operator**: `extract` stages the sourc
 The check query is **not** hard-coded in the builder. It lives in the flow's own **`check.sql`**, next to its `flow.json`, and the config *requires the file to exist* when the check is enabled. Teams own their data-quality assertion as plain SQL in their repo; the library just reads it and wires the operator.
 
 ```
-start → extract → load → [check] → end
-                                     └ emits the flow's one output Asset (name = flow name)
+[input Assets] ⇢ start → extract → load → [check] → end ⇢ one output Asset (= flow name)
+                 └ inlets (optional)                       └ outlet on end
 
 [check] appears only when enable_check is set, and reads the flow's check.sql
 ```

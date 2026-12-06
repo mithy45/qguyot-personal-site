@@ -57,6 +57,10 @@ class DagBuilder:                                    # la mère
     def output_asset(self):
         return Asset(name=self.config.name)          # un seul par DAG, nommé d'après le flux
 
+    @property
+    def input_assets(self):
+        return [Asset(name=a) for a in self.config.input_assets]  # optionnels, en amont
+
     def build(self):
         task_id = get_parsing_context().task_id      # défini sur le worker
         with self._dag:                              # le DAG, instancié une seule fois
@@ -73,7 +77,8 @@ class DagBuilder:                                    # la mère
 
     def _build_task(self, task_id):
         if task_id == "start":
-            return EmptyOperator(task_id="start")
+            # Les Assets d'entrée (optionnels) du flux sont portés par `start` en inlets.
+            return EmptyOperator(task_id="start", inlets=self.input_assets)
         if task_id == "end":
             # L'unique Asset de sortie est porté par `end` en outlet — voir plus bas.
             return EmptyOperator(task_id="end", outlets=[self.output_asset])
@@ -124,7 +129,7 @@ Il y a une subtilité dans le code ci-dessus. `end` est un `EmptyOperator` — e
 
 Cet Asset de sortie est ce qui relie les flux — pas de bus de messages séparé, juste les **Assets natifs d'Airflow** (le scheduling orienté données, mûri avec Airflow 3) :
 
-- Les **Assets d'entrée** (optionnels, et les seuls Assets qu'un flux configure) pilotent le scheduling : un flux démarre quand ses entrées sont *rafraîchies*, pas à l'horloge.
+- Les **Assets d'entrée** (optionnels, et les seuls Assets qu'un flux configure) pilotent le scheduling : un flux démarre quand ses entrées sont *rafraîchies*, pas à l'horloge. La mère les déclare aussi comme `inlets` sur la tâche `start` — le lineage du DAG montre ainsi, symétriquement, les Assets consommés sur `start` et celui produit sur `end`.
 - L'**Asset de sortie** est émis par `end` : terminer le flux le met à jour, ce qui **déclenche automatiquement tout flux aval** schedulé dessus.
 
 Ainsi `customers_daily_ingest` produit l'Asset `customers_daily_ingest`, et n'importe quel flux aval qui le liste en Asset d'entrée démarre tout seul, une fois la donnée chargée et validée. Pas de cron à deviner, pas de glu.
@@ -136,8 +141,8 @@ Chaque tâche est un unique **operator managé de provider** : `extract` stage l
 La requête du check n'est **pas** codée en dur dans le builder. Elle vit dans le **`check.sql`** du flux, à côté de son `flow.json`, et la config *exige que le fichier existe* quand le check est activé. Les équipes possèdent leur assertion de qualité comme du SQL clair dans leur repo ; la librairie se contente de le lire et de câbler l'operator.
 
 ```
-start → extract → load → [check] → end
-                                     └ émet l'unique Asset de sortie (nom = nom du flux)
+[Assets d'entrée] ⇢ start → extract → load → [check] → end ⇢ un Asset de sortie (= nom du flux)
+                    └ inlets (optionnels)                     └ outlet sur end
 
 [check] n'apparaît que si enable_check est activé, et lit le check.sql du flux
 ```
