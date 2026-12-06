@@ -149,6 +149,21 @@ Each flow is a **folder** — its `flow.json`, its `check.sql` and the DAG file 
 [check] appears only when enable_check is set, and reads the flow's check.sql
 ```
 
+## Resource policy, declared once per flow
+
+Nothing above says *how much* of the environment a flow may use. That lives in a `resources` block in the same config — and the mother applies it to the whole DAG, so no task repeats it:
+
+```json
+"resources": {
+  "pool": "heavy_pool",
+  "priority_weight": 10,
+  "weight_rule": "absolute",
+  "max_active_runs": 1
+}
+```
+
+`pool`, `priority_weight`, `weight_rule` and `queue` ride on the DAG's `default_args`, so every task — bookends included — inherits them; `max_active_tasks` and `max_active_runs` cap the DAG itself. Anything a flow leaves out keeps Airflow's default. Boxing a greedy flow into a small pool is a four-line block, not a per-task edit. (The *why* behind these knobs — pools, priorities, offloading — is its own write-up: [One greedy DAG shouldn't starve the rest](https://mithy45.github.io/qguyot-personal-site/blog/airflow-resource-management/).)
+
 ## Running it on Cloud Composer
 
 Two folders, one rule each:

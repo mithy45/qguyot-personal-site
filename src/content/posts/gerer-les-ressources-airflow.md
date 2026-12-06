@@ -147,4 +147,6 @@ Quand un DAG étouffe les autres, descends cette liste — arrête-toi dès que 
 4. **Borne** le DAG (`max_active_runs`, `max_active_tasks`) et les tâches mappées (`max_active_tis_per_dag`).
 5. **Isole** avec une **queue**/des workers dédiés, ou un environnement séparé quand le profil est vraiment différent.
 
+J'ai câblé exactement ces réglages dans ma librairie de génération de DAGs Airflow pilotée par config : chaque flux déclare un bloc `resources` optionnel (pool, priorité, weight rule, limites de runs) et la classe mère l'applique à tout le DAG — donc plafonner un flux gourmand, c'est quelques lignes de config, pas une modif tâche par tâche. Voir [l'article sur le builder](https://mithy45.github.io/qguyot-personal-site/fr/blog/industrialiser-ses-dags-airflow/) et [le repo](https://github.com/mithy45/qguyot-airflow-dag-builders).
+
 Les pools et les priorités, c'est comme ça qu'on *partage* un environnement équitablement. Le déport et le defer, c'est comme ça qu'on cesse d'avoir à se battre pour lui.

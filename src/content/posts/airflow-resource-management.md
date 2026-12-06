@@ -147,4 +147,6 @@ When a DAG is crowding out the others, go down this list — stop as soon as it'
 4. **Bound** the DAG (`max_active_runs`, `max_active_tasks`) and mapped tasks (`max_active_tis_per_dag`).
 5. **Isolate** with a dedicated **queue**/workers, or a separate environment when the profile is genuinely different.
 
+I wired exactly these knobs into my config-driven Airflow DAG builder: each flow declares an optional `resources` block (pool, priority, weight rule, run limits) and the mother class applies it to the whole DAG — so capping a greedy flow is a few lines of config, not a per-task edit. See [the builder write-up](https://mithy45.github.io/qguyot-personal-site/blog/industrializing-airflow-dag-builders/) and [the repo](https://github.com/mithy45/qguyot-airflow-dag-builders).
+
 Pools and priorities are how you *share* an environment fairly. Offloading and deferral are how you stop needing to fight over it in the first place.

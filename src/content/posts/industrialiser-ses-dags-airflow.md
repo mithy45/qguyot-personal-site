@@ -149,6 +149,21 @@ Chaque flux est un **dossier** — son `flow.json`, son `check.sql` et le fichie
 [check] n'apparaît que si enable_check est activé, et lit le check.sql du flux
 ```
 
+## La politique de ressources, déclarée une fois par flux
+
+Rien de ce qui précède ne dit *quelle part* de l'environnement un flux peut consommer. Ça vit dans un bloc `resources` de la même config — et la mère l'applique à tout le DAG, donc aucune tâche ne le répète :
+
+```json
+"resources": {
+  "pool": "heavy_pool",
+  "priority_weight": 10,
+  "weight_rule": "absolute",
+  "max_active_runs": 1
+}
+```
+
+`pool`, `priority_weight`, `weight_rule` et `queue` passent par les `default_args` du DAG, donc chaque tâche — bookends compris — en hérite ; `max_active_tasks` et `max_active_runs` plafonnent le DAG lui-même. Tout ce qu'un flux omet garde le défaut Airflow. Boxer un flux gourmand dans un petit pool, c'est un bloc de quatre lignes, pas une modif tâche par tâche. (Le *pourquoi* de ces réglages — pools, priorités, déport — fait l'objet d'un article dédié : [Un DAG gourmand ne doit pas affamer les autres](https://mithy45.github.io/qguyot-personal-site/fr/blog/gerer-les-ressources-airflow/).)
+
 ## Faire tourner sur Cloud Composer
 
 Deux dossiers, une règle chacun :
