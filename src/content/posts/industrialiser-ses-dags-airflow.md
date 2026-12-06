@@ -1,6 +1,6 @@
 ---
 title: "Industrialiser Airflow : générez vos DAGs depuis une config, ne les écrivez plus à la main"
-summary: "Écrire un DAG Airflow à la main pour chaque flux ne passe pas à l'échelle. Une classe mère DagBuilder + un IngestionBuilder transforment une config courte et validée en DAG complet — avec les Assets Airflow pour le chaînage et des operators de provider lancés directement dans chaque tâche."
+summary: "Écrire un DAG Airflow à la main pour chaque flux ne passe pas à l'échelle. Une classe mère DagBuilder + un IngestionBuilder transforment une config courte et validée en DAG complet — un unique Asset de sortie nommé d'après le flux, les Assets Airflow pour le chaînage, et la requête du contrôle qualité gardée dans le check.sql du flux."
 date: 2026-12-03
 lang: "fr"
 tag: "Platform engineering"
@@ -17,7 +17,6 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
 ```json
 {
   "name": "customers_daily_ingest",
-  "output_assets": ["bq://crm/raw/customers"],
   "ingestion": {
     "project": "data-platform-prod",
     "dataset": "crm_raw",
@@ -30,27 +29,34 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
 }
 ```
 
-La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un dataset ou un bucket source manquant échoue tout de suite, pas à mi-chemin de la construction du DAG.
+La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un dataset ou un bucket source manquant échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas).
 
 ```python
 @dataclass
-class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, assets...
+class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, input_assets...
     project: str = ""
     dataset: str = ""
     table: str = ""
     source_bucket: str = ""
+    enable_check: bool = False
 
     def __post_init__(self):
-        super().__post_init__()           # valide d'abord les champs communs
+        super().__post_init__()           # valide d'abord les champs communs (name obligatoire)
         missing = [k for k in ("project", "dataset", "table", "source_bucket") if not getattr(self, k)]
         if missing:
             raise ValueError(f"un flux d'ingestion exige {', '.join(missing)}")
+        if self.enable_check and not Path(self.check_sql_path).is_file():
+            raise ValueError("enable_check est activé mais le check.sql du flux est absent")
 ```
 
 ## Une classe mère, puis une classe par type de flux
 
 ```python
 class DagBuilder:                                    # la mère
+    @property
+    def output_asset(self):
+        return Asset(name=self.config.name)          # un seul par DAG, nommé d'après le flux
+
     def build(self):
         task_id = get_parsing_context().task_id      # défini sur le worker
         with self._dag:                              # le DAG, instancié une seule fois
@@ -66,15 +72,15 @@ class DagBuilder:                                    # la mère
         return self._dag
 
     def _build_task(self, task_id):
-        # start/end sont à la mère — EmptyOperator ici, mais rien ne l'impose.
         if task_id == "start":
             return EmptyOperator(task_id="start")
         if task_id == "end":
-            return EmptyOperator(task_id="end")
+            # L'unique Asset de sortie est porté par `end` en outlet — voir plus bas.
+            return EmptyOperator(task_id="end", outlets=[self.output_asset])
         return self.make_task(task_id)
 ```
 
-La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, les tâches `start`/`end`, et surtout le câblage réel (`set_dependencies` applique les arêtes, y compris celles vers `start` et `end`).
+La **classe mère `DagBuilder`** porte tout ce qui est identique entre types de flux : le DAG (instancié une seule fois), le scheduling orienté données, les tâches `start`/`end`, l'unique Asset de sortie, et surtout le câblage réel (`set_dependencies` applique les arêtes, y compris celles vers `start` et `end`).
 
 Une **classe fille `IngestionBuilder`** déclare ses tâches et ses arêtes comme de la donnée, ce qui les rend **conditionnelles à la config** :
 
@@ -104,30 +110,36 @@ La sous-classe ne nomme jamais `start` ni `end`. La mère câble les arêtes int
 - **`make_task(task_id)`** — renvoie l'unique operator d'une tâche ;
 - **`get_dependencies()`** — les arêtes `(amont, aval)` **entre ses propres tâches** (jamais `start`/`end`).
 
-…plus sa propre **dataclass de config**. Tout le reste est dans la mère : le DAG, les tâches `start`/`end`, et `set_dependencies()` qui applique les arêtes internes puis connecte automatiquement `start`/`end`. `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme), donc un nouveau type est une petite classe ciblée — pas un nouveau DAG complet.
+…plus sa propre **dataclass de config**. Tout le reste est dans la mère : le DAG, les tâches `start`/`end`, l'Asset de sortie, et `set_dependencies()`. `self.make_task(...)` appelle la méthode de la sous-classe (polymorphisme), donc un nouveau type est une petite classe ciblée — pas un nouveau DAG complet.
 
 Et `build()` ne prend aucun argument : il lit toujours `get_parsing_context().task_id`. Sur le scheduler il vaut `None` → tout le DAG. Sur le worker, Composer parse le fichier une fois par tâche et renseigne `task_id` → seule cette tâche est construite, ce qui garde le parsing léger.
 
+## Un seul Asset de sortie — et c'est la plateforme qui le nomme
+
+Un flux ne déclare pas ce qu'il produit. **Chaque DAG émet exactement un Asset de sortie, nommé d'après le `name` du flux, et la mère le place sur la tâche `end`.** C'est une contrainte volontaire : un flux = un produit, identifié de façon cohérente, impossible à oublier, à mal nommer ou à émettre en double.
+
+Il y a une subtilité dans le code ci-dessus. `end` est un `EmptyOperator` — et le scheduler d'Airflow *fast-tracke* normalement les operators vides directement en succès sans les exécuter, ce qui sauterait l'événement d'Asset. Mais ce raccourci ne s'applique qu'à un operator vide **sans outlets**. Donne un outlet à `end` et il s'exécute vraiment et émet. L'unique Asset de sortie atterrit donc exactement une fois, tout à la fin, seulement après que tout l'amont (y compris le contrôle qualité) a réussi.
+
 ## Chaîner les flux avec les Assets Airflow
 
-Au lieu d'un bus de messages séparé, on s'appuie sur les **Assets natifs d'Airflow** (le scheduling orienté données, mûri avec Airflow 3) :
+Cet Asset de sortie est ce qui relie les flux — pas de bus de messages séparé, juste les **Assets natifs d'Airflow** (le scheduling orienté données, mûri avec Airflow 3) :
 
-- Les **Assets d'entrée** (optionnels) pilotent le scheduling : un flux démarre quand ses entrées sont *rafraîchies*, pas à l'horloge.
-- Les **Assets de sortie** sont émis par la **tâche terminale** : terminer le flux les met à jour, ce qui **déclenche automatiquement tout flux aval** schedulé sur ces assets.
+- Les **Assets d'entrée** (optionnels, et les seuls Assets qu'un flux configure) pilotent le scheduling : un flux démarre quand ses entrées sont *rafraîchies*, pas à l'horloge.
+- L'**Asset de sortie** est émis par `end` : terminer le flux le met à jour, ce qui **déclenche automatiquement tout flux aval** schedulé dessus.
 
-Ainsi `customers_daily_ingest` produit `bq://crm/raw/customers`, et n'importe quel flux aval qui le liste en Asset d'entrée démarre tout seul, dès que la donnée est prête. Pas de cron à deviner, pas de glu.
+Ainsi `customers_daily_ingest` produit l'Asset `customers_daily_ingest`, et n'importe quel flux aval qui le liste en Asset d'entrée démarre tout seul, une fois la donnée chargée et validée. Pas de cron à deviner, pas de glu.
 
-Un détail à voler : l'Asset de sortie est émis par la tâche **terminale**. Avec un contrôle qualité activé, c'est la tâche `check` — donc les flux aval ne se déclenchent qu'une fois la donnée **chargée *et* validée**, jamais sur de la donnée brute non vérifiée.
+## Un operator par tâche — et le check vit dans le repo
 
-## Un operator par tâche — sans launcher maison au milieu
+Chaque tâche est un unique **operator managé de provider** : `extract` stage la source dans GCS, `load` est un `GCSToBigQueryOperator`, `check` est un `BigQueryCheckOperator`. Pas de conteneur maison, pas de service de plus à déployer et superviser — une tâche, un operator.
 
-La tentation courante : emballer la logique d'ingestion dans un conteneur, le déployer sur un service (Cloud Run ou autre), et faire appeler ce service par le DAG. Ça marche, mais c'est un service de plus à construire, déployer, superviser et faire échouer. À la place, chaque tâche est un unique **operator managé de provider** : `extract` stage la source dans GCS, `load` est un `GCSToBigQueryOperator`, `check` est un `BigQueryCheckOperator`. Une tâche = un operator, la tâche `load` *est* le chargement, et la tâche terminale émet les Assets de sortie. Une pièce mobile en moins.
+La requête du check n'est **pas** codée en dur dans le builder. Elle vit dans le **`check.sql`** du flux, à côté de son `flow.json`, et la config *exige que le fichier existe* quand le check est activé. Les équipes possèdent leur assertion de qualité comme du SQL clair dans leur repo ; la librairie se contente de le lire et de câbler l'operator.
 
 ```
 start → extract → load → [check] → end
-                           └ la tâche terminale émet les Assets de sortie en cas de succès
+                                     └ émet l'unique Asset de sortie (nom = nom du flux)
 
-[check] n'apparaît que si enable_check est activé
+[check] n'apparaît que si enable_check est activé, et lit le check.sql du flux
 ```
 
 ## Faire tourner sur Cloud Composer
@@ -135,7 +147,7 @@ start → extract → load → [check] → end
 Deux dossiers, une règle chacun :
 
 - La **librairie partagée** va dans le dossier **`plugins/`** de l'environnement — Composer met `plugins/` sur le PYTHONPATH, donc `from dagbuilders import ...` fonctionne directement.
-- Le **fichier DAG de chaque flux** (avec sa config) va dans **`dags/`** — quatre lignes qui construisent le DAG.
+- Le **fichier DAG de chaque flux** (avec son `flow.json` et son `check.sql`) va dans **`dags/`**.
 
 Sur **GCP Composer**, les deux sont synchronisés via le **bucket GCS** de l'environnement (`gs://<composer-bucket>/plugins/` et `gs://<composer-bucket>/dags/`), typiquement par la CI/CD. **En local**, le CLI `composer-dev` te donne les mêmes dossiers `plugins/` et `dags/` où déposer la lib et les DAGs. Même structure, même code.
 
@@ -144,11 +156,11 @@ Deux pièges Airflow te mordent en silence — je suis tombé sur les deux en te
 - **Imports absolus dans la librairie.** Composer importe chaque fichier de `plugins/` individuellement, pas comme un package : un import relatif (`from ..builder import ...`) lève *attempted relative import with no known parent package*. Importe par le nom du package — `from dagbuilders.builder import ...` — ça se résout via le PYTHONPATH quelle que soit la façon dont le fichier est chargé.
 - **Le mot « airflow » dans chaque fichier DAG.** Le `safe_mode` d'Airflow ne parse un fichier de `dags/` que s'il contient **à la fois** `"airflow"` et `"dag"`. Un fichier qui se contente d'importer ta lib et d'appeler `.build()` peut ne contenir ni l'un ni l'autre — et Airflow le saute **sans erreur et sans DAG**. Un commentaire d'une ligne (`# Airflow DAG`) suffit.
 
-Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** — le build complet du DAG, la tâche de contrôle conditionnelle, et le parse mono-tâche côté worker.
+Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** — le build complet du DAG, l'unique Asset de sortie sur `end`, le contrôle conditionnel qui lit son `check.sql`, et le parse mono-tâche côté worker.
 
 ## Le code
 
 Deux petits repos publics, écrits de zéro pour illustrer l'approche :
 
 - **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — la librairie : `DagBuilder`, `IngestionBuilder`, la config auto-validante, un demo exécutable et des tests.
-- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — un repo de flux exemple : un `flow.json`, un fichier DAG de quatre lignes, le reste généré par la librairie.
+- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — un repo de flux exemple : un `flow.json`, son `check.sql`, un petit fichier DAG, le reste généré par la librairie.
