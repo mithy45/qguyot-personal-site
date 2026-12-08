@@ -1,0 +1,132 @@
+---
+title: "Une CI/CD centrale pour une fleet de repos — pour que les devs n'écrivent que le use case"
+summary: "Dans une plateforme data multi-repo, voir chaque repo copier sa propre CI/CD est un désastre lent : dérive, divergence, plus personne n'ose y toucher. La solution : un unique repo de CI/CD centrale qui porte le vrai code du pipeline, et des repos qui héritent automatiquement du bon pipeline selon leur type. Un dev sur un repo d'ingestion n'écrit alors qu'une chose : son use case."
+date: 2026-12-08
+lang: "fr"
+tag: "Platform engineering"
+---
+
+Une plateforme data vit rarement dans un seul repo. Chaque flux, chaque ingestion, chaque service a le sien — c'est plus propre, ça cadre la responsabilité, ça limite le rayon d'impact. Puis la facture tombe : **chaque repo porte aussi sa propre CI/CD**, copiée-collée d'un voisin, dérivant un peu plus à chaque fois. Un correctif sur l'étape de déploiement doit atterrir dans quarante endroits. Personne n'ose toucher les plus anciens. L'isolation par repo que tu voulais a transformé ton pipeline en quarante pipelines légèrement différents.
+
+La solution n'est pas « être plus discipliné dans le copier-coller ». C'est d'**arrêter de copier** — un repo de CI/CD centrale porte le vrai code du pipeline, et tous les autres repos héritent automatiquement du bon pipeline, selon leur type.
+
+## Un repo central qui porte la vraie CI/CD
+
+Un repository — appelons-le `data-cicd` — porte la logique réelle du pipeline : les étapes de test, le build, le déploiement vers Composer, la promotion entre environnements. Pas un wiki qui le décrit ; le code exécutable. Tout le reste y fait référence.
+
+Avec GitHub Actions, c'est un **reusable workflow** ; GitLab a `include:`, Cloud Build a sa config partagée — la forme est la même. Le repo central expose un pipeline par *type de repo* :
+
+```yaml
+# data-cicd/.github/workflows/ingestion.yml  — le vrai pipeline, possédé centralement
+on:
+  workflow_call: {}         # appelable par tout repo de type "ingestion"
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover        # tests unitaires
+      - run: python ci/validate_flow.py         # flow.json valide ET le DAG parse
+  cd:
+    needs: ci
+    strategy:
+      matrix:
+        env: [dev, staging, prod]               # promotion par paliers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./cd/deploy_to_composer.sh "${{ matrix.env }}"   # sync du flux vers l'env
+```
+
+## Chaque repo tient son pipeline de son type
+
+Le **type d'un repo est encodé dans son nom** — un préfixe ou suffixe mot-clé. Tout repo d'ingestion est `*-ingestion` (`customers-ingestion`, `orders-ingestion`, …). Cette seule convention suffit à le router vers le bon pipeline central.
+
+Un repo feuille ne porte alors aucune logique de pipeline — juste une ligne pointant vers le pipeline central de son type :
+
+```yaml
+# customers-ingestion/.github/workflows/pipeline.yml  — toute la CI/CD de ce repo
+name: pipeline
+on: [push]
+jobs:
+  run:
+    uses: my-org/data-cicd/.github/workflows/ingestion.yml@v1   # type = ingestion
+    secrets: inherit
+```
+
+Comment ça arrive *automatiquement* ? Deux options propres : un **template de repo** par type (créer un repo `*-ingestion` depuis le template dépose ce seul fichier), ou un petit **bootstrap** qui, à la création du repo, lit le suffixe du nom et écrit le bon `uses:`. Dans les deux cas, le dev n'écrit jamais de CI/CD — le type la décide, et passer `@v1` → `@v2` dans le repo central la déploie sur toute la fleet d'un coup.
+
+## CI : tests et build, pour qu'un flux cassé ne parte jamais
+
+Le volet CI est identique pour chaque repo d'ingestion puisque le pipeline central le possède : install, **tests unitaires**, **build/package**, et — celui qui attrape le plus — **valider le flux** : la config parse, ses fichiers requis existent, et le DAG généré s'importe réellement (le `safe_mode` d'Airflow ne pardonne pas, et un DAG qui échoue au parse ne déploie **rien**, en silence). On l'attrape en CI, pas dans l'UI Composer trois jours plus tard.
+
+## CD : déployer le DAG dans Cloud Composer, un environnement à la fois
+
+Le volet CD livre le flux vers le bucket Cloud Composer de l'environnement — le dossier du flux dans `dags/<flux>/`, la librairie partagée restant dans `plugins/` centralement — puis promeut `dev → staging → prod`, chaque palier gardé par les tests :
+
+```bash
+# cd/deploy_to_composer.sh — possédé par data-cicd, identique pour chaque repo d'ingestion
+gcloud storage rsync -r ./flow "gs://composer-$1-bucket/dags/${FLOW_NAME}/"
+```
+
+Le repo feuille ne contribue que son dossier de flux ; où il atterrit, comment il est promu et comment on le rollback sont l'affaire de la plateforme, écrite une seule fois.
+
+## Ce que le développeur écrit vraiment
+
+Voilà tout l'intérêt. Sur un repo d'ingestion, le dev ne touche jamais à la CI, la CD, l'orchestration ni le déploiement. Il décrit **son use case**, rien d'autre — une config courte et un fichier SQL.
+
+```json
+{
+  "name": "customers_daily_ingest",
+  "ingestion": {
+    "project": "data-platform-prod",
+    "source_bucket": "landing-zone",
+    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "file_format": "NEWLINE_DELIMITED_JSON",
+    "raw_table": "crm_raw.customers",
+    "target_table": "crm.customers"
+  }
+}
+```
+
+Le contrat d'un repo d'ingestion, c'est exactement :
+
+1. **Où lire** — un `source_bucket` et un motif. Utilise un **glob** (wildcards `*`), pas une regex : Cloud Storage et BigQuery matchent *nativement* un wildcard dans l'URI source, donc le listing et le chargement se font côté Google. Une regex t'obligerait à lister un préfixe puis filtrer chaque objet en code — plus lent, et plus à maintenir. La regex seulement quand un wildcard ne peut vraiment pas exprimer le match.
+2. **Ce que sont les fichiers** — le `file_format` (JSONL, CSV, Avro…), dans la config, pour que le chargement soit typé correctement.
+3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date** (`crm_raw.customers_YYYYMMDD`). Le sharding isole chaque jour d'atterrissage, le rend peu coûteux à retraiter et trivial à sélectionner par suffixe.
+4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises :
+
+```sql
+-- transform.sql — la seule vraie logique que le dev possède
+INSERT INTO `crm.customers` (id, email, country, ingested_date)
+SELECT
+  id,
+  LOWER(email)                          AS email,
+  UPPER(country_code)                   AS country,
+  PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
+FROM `crm_raw.customers_*`              -- wildcard sur les shards raw
+WHERE _TABLE_SUFFIX = @run_date         -- juste le shard du jour
+```
+
+C'est tout le job : un glob, un format, une table raw, une requête de transformation. Le DAG qui orchestre *load → transform*, les tests, le build, le déploiement Composer et la promotion sont tous fournis — générés depuis le type, exécutés par la CI/CD centrale.
+
+## D'où vient le DAG
+
+Le repo feuille n'a aucun Python — alors d'où vient le DAG ? **C'est la CD qui le génère.** La plateforme possède un template de DAG générique par type ; au déploiement, le pipeline le dépose dans le dossier du flux sous le nom `dag.py` et l'envoie dans `dags/<flux>/`. Ce template est identique pour chaque flux d'ingestion : au parse, il lit le `flow.json` et le `transform.sql` de *son propre dossier* et câble `load_raw → transform` — charger les fichiers globés dans une table raw shardée par date, puis exécuter l'`INSERT INTO` cible du flux. Le dev ne l'écrit ni ne le voit jamais ; le type décide le DAG comme il décide le pipeline. (Comment une config *devient* un DAG est une histoire à part : voir [industrialiser Airflow avec des builders pilotés par config](https://mithy45.github.io/qguyot-personal-site/fr/blog/industrialiser-ses-dags-airflow/).)
+
+## Pourquoi ça paie
+
+- **Le dev se concentre sur le use case.** Son modèle mental, c'est « quels fichiers, quel format, quelle transfo » — pas du YAML, pas du `gcloud`, pas des buckets Composer.
+- **Un correctif, partout.** Un changement sur l'étape de déploiement, un nouveau test, un bump de sécu — ça atterrit dans `data-cicd` et toute la fleet en hérite au run suivant.
+- **Standardisation par construction.** Chaque repo d'ingestion teste, builde et déploie *à l'identique*, parce qu'ils exécutent tous le même pipeline central. Il n'y a pas de « les vieux repos font autrement » — il n'y a qu'une seule façon, et c'est celle du type.
+
+Une CI/CD centrale plus une convention de nommage retransforme « quarante pipelines légèrement différents » en un seul. Les repos restent petits et indépendants ; le pipeline reste unique et possédé.
+
+## Le code
+
+Deux petits repos publics, écrits de zéro pour illustrer l'approche :
+
+- **[qguyot-data-cicd](https://github.com/mithy45/qguyot-data-cicd)** — la CI/CD centrale : le pipeline d'ingestion réutilisable, avec les scripts de chaque type sous `types/<type>/{ci,cd}` pour ne rien mélanger.
+- **[qguyot-customers-ingestion](https://github.com/mithy45/qguyot-customers-ingestion)** — un repo feuille d'ingestion : seulement un `flow.json` et un `transform.sql`, toute sa CI/CD héritée du repo central via la convention `*-ingestion`.

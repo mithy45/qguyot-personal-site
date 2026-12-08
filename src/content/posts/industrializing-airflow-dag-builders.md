@@ -1,6 +1,6 @@
 ---
 title: "Industrializing Airflow: generate your DAGs from a config, don't hand-write them"
-summary: "Writing an Airflow DAG by hand for every data flow doesn't scale. A mother DagBuilder + an IngestionBuilder turn a short, validated config into a full DAG — one guaranteed output Asset named after the flow, Airflow Assets for chaining, and the check query kept in the flow's own check.sql."
+summary: "Writing an Airflow DAG by hand for every data flow doesn't scale. A mother DagBuilder + an IngestionBuilder turn a short, validated config into a full DAG — load raw into a date-sharded table, transform into the target, one guaranteed output Asset named after the flow, and the SQL kept in the flow's own transform.sql / check.sql."
 date: 2026-12-03
 lang: "en"
 tag: "Platform engineering"
@@ -19,33 +19,40 @@ A team describes *what* its flow needs in a short config, and the platform gener
   "name": "customers_daily_ingest",
   "ingestion": {
     "project": "data-platform-prod",
-    "dataset": "crm_raw",
-    "table": "customers",
-    "source_bucket": "data-platform-landing",
-    "source_objects": ["crm/customers/*.json"],
-    "source_format": "NEWLINE_DELIMITED_JSON",
+    "source_bucket": "landing-zone",
+    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "file_format": "NEWLINE_DELIMITED_JSON",
+    "raw_table": "crm_raw.customers",
+    "target_table": "crm.customers",
     "enable_check": true
   }
 }
 ```
 
-The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing dataset or source bucket fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below).
+The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing source bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below).
 
 ```python
 @dataclass
 class IngestionConfig(DagConfig):          # DagConfig holds name, schedule, input_assets...
     project: str = ""
-    dataset: str = ""
-    table: str = ""
     source_bucket: str = ""
+    source_glob: str = ""
+    file_format: str = "CSV"
+    raw_table: str = ""                    # loaded date-sharded as raw_table_YYYYMMDD
+    target_table: str = ""
     enable_check: bool = False
+    transform_sql: str | None = None       # read once from the flow's transform.sql
+    check_sql: str | None = None           # read once from check.sql (when enabled)
 
     def __post_init__(self):
-        super().__post_init__()           # validates the common fields first (name is required)
-        missing = [k for k in ("project", "dataset", "table", "source_bucket") if not getattr(self, k)]
+        super().__post_init__()            # validates the common fields first (name is required)
+        missing = [k for k in ("project", "source_bucket", "source_glob", "raw_table", "target_table")
+                   if not getattr(self, k)]
         if missing:
             raise ValueError(f"an ingestion flow needs {', '.join(missing)}")
-        if self.enable_check and not Path(self.check_sql_path).is_file():
+        if not self.transform_sql:
+            raise ValueError("transform.sql is required")
+        if self.enable_check and not self.check_sql:
             raise ValueError("enable_check is set but the flow's check.sql is missing")
 ```
 
@@ -93,18 +100,19 @@ A **kind subclass, `IngestionBuilder`**, declares its tasks and edges as data, l
 class IngestionBuilder(DagBuilder):
     @property
     def task_ids(self):
-        ids = ["extract", "load"]
+        ids = ["load_raw", "transform"]
         if self.config.enable_check:
             ids.append("check")          # an extra task, only when configured
         return ids
 
     def make_task(self, task_id):
-        ...  # dispatch to make_extract_task / make_load_task / make_check_task
+        ...  # dispatch to make_load_raw_task / make_transform_task / make_check_task
 
     def get_dependencies(self):              # only edges between its own tasks
+        deps = [("load_raw", "transform")]
         if self.config.enable_check:
-            return [("extract", "load"), ("load", "check")]
-        return [("extract", "load")]
+            deps.append(("transform", "check"))
+        return deps
 ```
 
 The subclass never names `start` or `end`. The mother wires the kind's internal edges, then **auto-connects** `start` to the entry task(s) (no internal upstream) and the exit task(s) (no internal downstream) to `end` — so that boilerplate is written once, not in every kind.
@@ -134,18 +142,19 @@ That output Asset is what connects flows — no separate message bus, just **Air
 
 So `customers_daily_ingest` produces the Asset `customers_daily_ingest`, and any downstream flow that lists it as an input Asset just... starts, on its own, once the data is in and validated. No cron guessing, no glue.
 
-## One operator per task — and the check lives in the repo
+## One operator per task — and the SQL lives in the repo
 
-Each task is a single, managed **provider operator**: `extract` stages the source into GCS, `load` is a `GCSToBigQueryOperator`, `check` is a `BigQueryCheckOperator`. No custom container, no extra service to deploy and monitor — one task, one operator.
+Each task is a single, managed **provider operator**: `load_raw` loads the globbed files into a **date-sharded** raw table with `GCSToBigQueryOperator`, `transform` runs the flow's `transform.sql` as an `INSERT INTO` the target with `BigQueryInsertJobOperator`, and `check` (optional) asserts the result with `BigQueryCheckOperator`. No custom container, no extra service to deploy and monitor — one task, one operator.
 
-The check query is **not** hard-coded in the builder. It lives in the flow's own **`check.sql`**, next to its `flow.json`, and the config *requires the file to exist* when the check is enabled. Teams own their data-quality assertion as plain SQL in their repo.
+The SQL is **not** hard-coded in the builder. It lives in the flow's own **`transform.sql`** (and **`check.sql`** when the check is on), next to its `flow.json`, and the config *requires `transform.sql` to exist*. Teams own their logic as plain SQL in their repo.
 
-Each flow is a **folder** — its `flow.json`, its `check.sql` and the DAG file all travel together — so on Composer they land in `dags/<flow>/` and the paths always resolve. The SQL is **read once**, when the config is built, and kept in memory; the builder itself opens no file, so task construction (including the single-task parse a worker does) does no repeated I/O.
+Each flow is a **folder** — its `flow.json`, its `transform.sql` (and `check.sql`) and the DAG file all travel together — so on Composer they land in `dags/<flow>/` and the paths always resolve. The SQL is **read once**, when the config is built, and kept in memory; the builder itself opens no file, so task construction (including the single-task parse a worker does) does no repeated I/O.
 
 ```
-[input Assets] ⇢ start → extract → load → [check] → end ⇢ one output Asset (= flow name)
-                 └ inlets (optional)                       └ outlet on end
+[input Assets] ⇢ start → load_raw → transform → [check] → end ⇢ one output Asset (= flow name)
+                 └ inlets (optional)                             └ outlet on end
 
+load_raw lands in a date-sharded raw table; transform runs transform.sql (INSERT INTO target)
 [check] appears only when enable_check is set, and reads the flow's check.sql
 ```
 
@@ -169,7 +178,7 @@ Nothing above says *how much* of the environment a flow may use. That lives in a
 Two folders, one rule each:
 
 - The **shared library** goes to the environment's **`plugins/`** folder — Composer puts `plugins/` on the Python path, so `from dagbuilders import ...` just works.
-- Each **flow is a folder** (its DAG file + `flow.json` + `check.sql`) and goes to **`dags/`** as `dags/<flow>/` — the three files travel together, so the config can read its SQL at parse time.
+- Each **flow is a folder** (its DAG file + `flow.json` + `transform.sql`, plus `check.sql` when the check is on) and goes to **`dags/`** as `dags/<flow>/` — the files travel together, so the config can read its SQL at parse time.
 
 On **GCP Composer**, both are synced through the environment's **GCS bucket** (`gs://<composer-bucket>/plugins/` and `gs://<composer-bucket>/dags/`), typically by CI/CD. **Locally**, the `composer-dev` CLI gives you the same `plugins/` and `dags/` folders to drop them in. Same layout, same code.
 
@@ -178,11 +187,11 @@ Two Airflow quirks will bite you silently — I hit both while testing this on a
 - **Use absolute imports inside the library.** Composer imports each file in `plugins/` on its own, not as part of a package, so a relative import (`from ..builder import ...`) raises *attempted relative import with no known parent package*. Import by the package name instead — `from dagbuilders.builder import ...` — it resolves through the path however the file is loaded.
 - **Put the word "airflow" in every DAG file.** Airflow's `safe_mode` only parses a file in `dags/` if it contains both `"airflow"` and `"dag"`. A file that merely imports your library and calls `.build()` can contain neither — and Airflow skips it with **no error and no DAG**. A one-line comment (`# Airflow DAG`) is enough.
 
-Everything above was **verified on a real Airflow 3 environment** — the whole-DAG build, the single output Asset on `end`, the conditional check reading its `check.sql`, and the single-task worker parse.
+Everything above was **verified on a real Airflow 3 environment** — the whole-DAG build (`load_raw → transform → [check]`), the single output Asset on `end`, the SQL read once into memory, and the single-task worker parse.
 
 ## The code
 
 Two small public repos, written from scratch to illustrate the approach:
 
-- **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — the library: `DagBuilder`, `IngestionBuilder`, the self-validating config, a runnable demo and tests.
-- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — an example flow repo: one `flow.json`, its `check.sql`, a tiny DAG file, the rest generated by the library.
+- **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — the library: `DagBuilder`, `IngestionBuilder`, the self-validating config and tests.
+- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — an example flow repo: a `flow.json`, its `transform.sql` (and optional `check.sql`), a tiny DAG file, the rest generated by the library.
