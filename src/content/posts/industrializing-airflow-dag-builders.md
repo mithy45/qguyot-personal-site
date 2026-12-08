@@ -194,4 +194,4 @@ Everything above was **verified on a real Airflow 3 environment** — the whole-
 Two small public repos, written from scratch to illustrate the approach:
 
 - **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — the library: `DagBuilder`, `IngestionBuilder`, the self-validating config and tests.
-- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — example flow folders: a `flow.json`, its `transform.sql` (and optional `check.sql`), **no Python** — the DAG is generated from the config by the platform's CI/CD.
+- **[qguyot-orders-ingestion](https://github.com/mithy45/qguyot-orders-ingestion)** — an example ingestion flow: a `flow.json` (exercising the extra DAG parameters — `max_active_tasks`, `resources`, `input_assets`…), its `transform.sql` and `check.sql`, **no Python** — the DAG is generated from the config by the platform's CI/CD.
