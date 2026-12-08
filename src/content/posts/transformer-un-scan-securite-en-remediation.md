@@ -41,7 +41,7 @@ Là où une condition ne peut pas être écartée, retiens le **pire cas**. Le r
 ## Ordre de correction : arrêter l'hémorragie, puis patcher
 
 - **Mitigation provisoire, quand elle existe.** Un réglage de config, un feature flag, une règle de passerelle — quelque chose qui neutralise vite le risque, idéalement sans rebuild. Appliqué **d'abord aux services de production exposés sur Internet**.
-- **Le vrai correctif.** Reconstruire chaque image sur un **runtime de base à jour** — souvent le plus propre est de faire monter la base sur une version majeure récente qui embarque *déjà* le correctif, plutôt que de traquer un patch ponctuel — idéalement sans changement de code applicatif. Puis **figer** le résultat : un tag flottant, c'est *justement pourquoi* personne ne pouvait prouver ce qui tournait au départ.
+- **Le vrai correctif — deux voies.** Soit **reconstruire sur un runtime de base à jour** (une montée de version majeure qui embarque *déjà* le correctif), soit **figer une version patchée bien précise**. Prends la moins disruptive — idéalement sans changement de code applicatif — mais finis sur un résultat **figé** dans les deux cas : un tag flottant, c'est *justement pourquoi* personne ne pouvait prouver ce qui tournait au départ.
 - **Déploiement par vagues.** dev → intégration → pré-prod → prod, avec tests fonctionnels et de non-régression à chaque palier, en hotfix depuis le tag de prod quand la branche principale n'est pas livrable.
 - **Confirmer.** Re-vérifier les artefacts déployés, et faire relancer le scan de sécurité pour boucler la boucle.
 
