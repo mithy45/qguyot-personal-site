@@ -194,4 +194,4 @@ Tout ce qui précède a été **vérifié sur un vrai environnement Airflow 3** 
 Deux petits repos publics, écrits de zéro pour illustrer l'approche :
 
 - **[qguyot-airflow-dag-builders](https://github.com/mithy45/qguyot-airflow-dag-builders)** — la librairie : `DagBuilder`, `IngestionBuilder`, la config auto-validante et des tests.
-- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — un repo de flux exemple : un `flow.json`, son `transform.sql` (et un `check.sql` optionnel), un petit fichier DAG, le reste généré par la librairie.
+- **[qguyot-airflow-flow-example](https://github.com/mithy45/qguyot-airflow-flow-example)** — des dossiers de flux exemples : un `flow.json`, son `transform.sql` (et un `check.sql` optionnel), **aucun Python** — le DAG est généré depuis la config par la CI/CD de la plateforme.
