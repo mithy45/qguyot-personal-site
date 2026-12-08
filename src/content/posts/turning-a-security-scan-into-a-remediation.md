@@ -41,13 +41,14 @@ Where a condition can't be ruled out, keep the **worst case**. The result isn't 
 ## Fix order: stop the bleeding, then patch
 
 - **Interim mitigation, when one exists.** A config toggle, a feature flag, a gateway rule — something that neutralizes the risk fast, ideally with no rebuild. Applied **first to the internet-exposed production services**.
-- **The real fix.** Rebuild on a **patched version** and **pin it** — ideally with no application code change. Pinning is the point: a floating tag is *why* nobody could prove what was running in the first place.
+- **The real fix.** Rebuild each image on an **up-to-date base runtime** — often the cleanest option is to move the base up to a current major version that *already* carries the fix, rather than hunting a one-off point patch — ideally with no application code change. Then **pin** the result: a floating tag is *why* nobody could prove what was running in the first place.
 - **Staged rollout.** dev → integration → pre-prod → prod, with functional and non-regression tests at each gate, hotfixing from the production tag when the main branch isn't releasable.
 - **Confirm.** Re-verify the deployed artifacts, and have the security scan re-run to close the loop.
 
 ## What I'd tell any team
 
 - **Pin versions.** A floating tag is convenient and untraceable; if you can't prove what's deployed, you can't secure it.
+- **A version bump often beats a back-port.** Rebuilding on a current base runtime that already carries the fix is usually simpler — and more durable — than patching an old one in place.
 - **The manifest is intent, not reality.** Verify the deployed artifact, from the registry.
 - **"Scanned as affected" and "exploitable in your context" are different questions.** Answer the second one, deliberately, before you panic or dismiss.
 - **Fix the exposed, reachable ones first.** A scan report is a starting point, not a priority list.
