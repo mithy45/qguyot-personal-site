@@ -60,7 +60,7 @@ How does it get there *automatically*? Two clean options: a **repo template** pe
 
 ## CI: tests and build, so a broken flow never ships
 
-The CI side is the same for every ingestion repo because the central pipeline owns it: install, **run the unit tests**, **build/package**, and — the one that catches the most — **validate the flow**: the config parses, its required files exist, and the generated DAG actually imports (Airflow's `safe_mode` is unforgiving, and a DAG that fails to parse ships *nothing*, silently). Catch it in CI, not in the Composer UI three days later.
+The CI side is the same for every ingestion repo because the central pipeline owns it: **run the unit tests** and — the one that catches the most — **validate the flow**. The validation isn't re-implemented in the CI/CD repo: the pipeline reads the flow and **sends its config to the repo that owns the builder**, which runs its own config validation and hands back the errors. The rules (required fields, a supported file format, the SQL files present) live in exactly one place, and a broken flow fails CI — not the Composer UI three days later.
 
 ## CD: deploy the DAG to Cloud Composer, one environment at a time
 

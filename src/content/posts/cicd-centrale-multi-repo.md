@@ -60,7 +60,7 @@ Comment ça arrive *automatiquement* ? Deux options propres : un **template de r
 
 ## CI : tests et build, pour qu'un flux cassé ne parte jamais
 
-Le volet CI est identique pour chaque repo d'ingestion puisque le pipeline central le possède : install, **tests unitaires**, **build/package**, et — celui qui attrape le plus — **valider le flux** : la config parse, ses fichiers requis existent, et le DAG généré s'importe réellement (le `safe_mode` d'Airflow ne pardonne pas, et un DAG qui échoue au parse ne déploie **rien**, en silence). On l'attrape en CI, pas dans l'UI Composer trois jours plus tard.
+Le volet CI est identique pour chaque repo d'ingestion puisque le pipeline central le possède : **tests unitaires** et — celui qui attrape le plus — **valider le flux**. La validation n'est pas réimplémentée dans le repo CI/CD : le pipeline lit le flux et **envoie sa config au repo qui possède le builder**, qui exécute sa propre validation de config et renvoie les erreurs. Les règles (champs requis, format de fichier supporté, fichiers SQL présents) vivent en un seul endroit, et un flux cassé échoue en CI — pas dans l'UI Composer trois jours plus tard.
 
 ## CD : déployer le DAG dans Cloud Composer, un environnement à la fois
 
