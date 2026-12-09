@@ -154,12 +154,32 @@ Le SQL n'est **pas** codé en dur dans le builder. Il vit dans le **`transform.s
 Chaque flux est un **dossier** — son `flow.json`, son `transform.sql` (et `check.sql`) et le fichier DAG voyagent ensemble — donc sur Composer ils atterrissent dans `dags/<flux>/` et les chemins se résolvent toujours. Le SQL est **lu une seule fois**, à la construction de la config, et gardé en mémoire ; le builder lui-même n'ouvre aucun fichier, donc la construction des tâches (y compris le parse mono-tâche côté worker) ne refait aucune I/O.
 
 ```
-[Assets d'entrée] ⇢ start → load_raw → transform → [check] → end ⇢ un Asset de sortie (= nom du flux)
-                    └ inlets (optionnels)                           └ outlet sur end
-
-load_raw atterrit dans une table raw shardée par date ; transform exécute transform.sql (INSERT INTO cible)
-[check] n'apparaît que si enable_check est activé, et lit le check.sql du flux
+Assets d'entrée
+      │
+      ▼
+    start
+      │
+      ▼
+  load_raw
+      │
+      ▼
+  transform
+      │
+      ▼
+   [check]
+      │
+      ▼
+     end
+      │
+      ▼
+ Asset de sortie
 ```
+
+- **Assets d'entrée** *(optionnels)* — les Assets amont que le flux consomme ; ils arrivent en `inlets` sur `start` et pilotent le scheduling data-aware.
+- **load_raw** — charge les fichiers globés dans une table raw shardée par date.
+- **transform** — exécute le `transform.sql` du flux (un `INSERT INTO` la cible).
+- **[check]** — n'apparaît que si `enable_check` est activé ; exécute le `check.sql` du flux.
+- **Asset de sortie** — l'unique Asset, nommé d'après le flux, émis par `end` en `outlet`.
 
 ## La politique de ressources, déclarée une fois par flux
 
