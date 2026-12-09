@@ -21,14 +21,17 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
-    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" },
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw" },
+    "sql_params": {
+      "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+      "source": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw_*" }
+    },
     "enable_check": true
   }
 }
 ```
 
-La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket ou une table cible manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas). Remarque aussi `params` : un dict libre, entièrement possédé par le flux — rien n'y est dérivé. Un flux y nomme lui-même sa table raw (`raw`), et tout ce qui s'y trouve est injecté, tel quel, dans les params Jinja du SQL aussi. flow.json lui-même est rendu comme un **template Jinja** avant d'être parsé, c'est pourquoi `{{ env }}` fonctionne ci-dessus — il n'y a pas encore de vrai pipeline multi-environnement câblé derrière, donc ça résout toujours à `"dev"`.
+La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket ou une cible de chargement manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas). Remarque aussi deux `target` différents : celui de premier niveau est la destination propre de `load_raw` (la plateforme n'y ajoute que la date du run) ; `sql_params` est un dict *séparé*, sans rapport, avec son propre `target`/`source` — injecté dans les tâches SQL **tel quel, sans validation**. Si un flux se trompe dans `sql_params`, c'est le problème du flux ; la config n'impose que ce dont elle a besoin pour construire le DAG. flow.json lui-même est rendu comme un **template Jinja** avant d'être parsé, c'est pourquoi `{{ env }}` fonctionne ci-dessus — il n'y a pas encore de vrai pipeline multi-environnement câblé derrière, donc ça résout toujours à `"dev"`.
 
 ```python
 @dataclass
@@ -36,22 +39,20 @@ class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, inp
     bucket: str = ""                       # bucket GCS source
     glob: str = ""                         # un glob — matché nativement par GCS/BigQuery
     file_format: str = "CSV"
-    project: str = ""                      # target.project
-    dataset: str = ""                      # target.dataset
-    table: str = ""                        # target.table
-    params: dict = field(default_factory=dict)  # libre, possédé par le dev — ex. {"raw": ...}
+    target: dict = field(default_factory=dict)      # destination propre de load_raw
+    sql_params: dict = field(default_factory=dict)  # injecté tel quel dans les tâches SQL
     enable_check: bool = False
     transform_sql: str | None = None       # lu une fois depuis transform.sql
     check_sql: str | None = None           # lu une fois depuis check.sql (si activé)
 
     def __post_init__(self):
         super().__post_init__()            # valide d'abord les champs communs (name obligatoire)
-        missing = [k for k in ("bucket", "glob", "project", "dataset", "table")
-                   if not getattr(self, k)]
+        missing = [k for k in ("bucket", "glob") if not getattr(self, k)]
         if missing:
             raise ValueError(f"un flux d'ingestion exige {', '.join(missing)}")
-        if not self.params.get("raw"):
-            raise ValueError("'params.raw' est obligatoire — rien n'est dérivé automatiquement")
+        if not all(self.target.get(f) for f in ("project", "dataset", "table")):
+            raise ValueError("'target' exige 'project', 'dataset' et 'table'")
+        # sql_params n'est pas validé — il est injecté tel quel dans le SQL.
         if not self.transform_sql:
             raise ValueError("transform.sql est obligatoire")
         if self.enable_check and not self.check_sql:

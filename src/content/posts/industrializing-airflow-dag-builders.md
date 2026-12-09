@@ -21,14 +21,17 @@ A team describes *what* its flow needs in a short config, and the platform gener
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
-    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" },
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw" },
+    "sql_params": {
+      "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+      "source": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw_*" }
+    },
     "enable_check": true
   }
 }
 ```
 
-The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below). Notice also `params`: a free-form dict the flow owns entirely — nothing here is derived. A flow names its own raw staging table in it (`raw`), and whatever's in there is injected, verbatim, into the SQL's Jinja params too. flow.json itself is rendered as a **Jinja template** before being parsed, which is why `{{ env }}` works above — there's no real per-environment pipeline wired to it yet, so it always resolves to `"dev"`.
+The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing bucket or load target fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below). Notice also two different `target`s: the top-level one is `load_raw`'s own destination (the builder only appends the run's date to it); `sql_params` is a *separate*, unrelated dict with its own `target`/`source` — injected into the SQL tasks **verbatim, unvalidated**. If a flow gets `sql_params` wrong, that's the flow's problem; the config only enforces what it needs to build the DAG. flow.json itself is rendered as a **Jinja template** before being parsed, which is why `{{ env }}` works above — there's no real per-environment pipeline wired to it yet, so it always resolves to `"dev"`.
 
 ```python
 @dataclass
@@ -36,22 +39,20 @@ class IngestionConfig(DagConfig):          # DagConfig holds name, schedule, inp
     bucket: str = ""                       # source GCS bucket
     glob: str = ""                         # a glob — GCS/BigQuery match it natively
     file_format: str = "CSV"
-    project: str = ""                      # target.project
-    dataset: str = ""                      # target.dataset
-    table: str = ""                        # target.table
-    params: dict = field(default_factory=dict)  # free-form, developer-owned — e.g. {"raw": ...}
+    target: dict = field(default_factory=dict)      # load_raw's own destination
+    sql_params: dict = field(default_factory=dict)  # injected as-is into the SQL tasks
     enable_check: bool = False
     transform_sql: str | None = None       # read once from the flow's transform.sql
     check_sql: str | None = None           # read once from check.sql (when enabled)
 
     def __post_init__(self):
         super().__post_init__()            # validates the common fields first (name is required)
-        missing = [k for k in ("bucket", "glob", "project", "dataset", "table")
-                   if not getattr(self, k)]
+        missing = [k for k in ("bucket", "glob") if not getattr(self, k)]
         if missing:
             raise ValueError(f"an ingestion flow needs {', '.join(missing)}")
-        if not self.params.get("raw"):
-            raise ValueError("'params.raw' is required — nothing is derived automatically")
+        if not all(self.target.get(f) for f in ("project", "dataset", "table")):
+            raise ValueError("'target' needs 'project', 'dataset' and 'table'")
+        # sql_params itself is not validated — it's injected into the SQL as-is.
         if not self.transform_sql:
             raise ValueError("transform.sql is required")
         if self.enable_check and not self.check_sql:

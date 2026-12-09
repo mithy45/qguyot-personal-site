@@ -84,8 +84,11 @@ Here's the point of all of it. On an ingestion repo, the developer never touches
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
-    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" }
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw" },
+    "sql_params": {
+      "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+      "source": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw_*" }
+    }
   }
 }
 ```
@@ -94,18 +97,18 @@ The contract for an ingestion repo is exactly:
 
 1. **Where to read** — a `bucket` and a pattern. Use a **glob** (`*` wildcards), not a regex: Cloud Storage and BigQuery match a wildcard in the source URI *natively*, so the listing and the load happen on Google's side. A regex would force you to list a prefix and filter every object in code — slower, and more to maintain. Reach for regex only when a wildcard genuinely can't express the match.
 2. **What the files are** — the `file_format` (JSONL, CSV, Avro…), in the config, so the load is typed correctly.
-3. **Land it raw, date-sharded** — the matched files are loaded as-is into a **date-sharded** raw table. There's no automatic derivation for it: the flow names its own raw table in a free-form `params` dict, so nothing's guessed by the platform.
-4. **Transform into the target** — one `INSERT INTO` that reads the raw shard(s) and writes the modelled target, transformations included. The destination is never hard-coded in the SQL — the platform injects `target.project/dataset/table` as Jinja params, and whatever else the flow put in `params` (here, `raw`) rides along unchanged:
+3. **Land it raw, date-sharded** — the matched files are loaded as-is into `target`, the load task's own destination; the platform only appends the run's date to it. There's no automatic derivation beyond that: the flow names `target` itself.
+4. **Transform into the target** — one `INSERT INTO` that reads the raw shard(s) and writes the modelled table, transformations included. Neither side of that query is hard-coded: the whole `sql_params` dict (its own `target` and `source`, distinct from the load task's `target` above) is injected into the SQL verbatim, exactly as the flow wrote it — the platform doesn't validate or reshape it:
 
 ```sql
 -- transform.sql — the only real logic the developer owns
-INSERT INTO `{{ params.project }}.{{ params.dataset }}.{{ params.table }}` (id, email, country, ingested_date)
+INSERT INTO `{{ params.target.project }}.{{ params.target.dataset }}.{{ params.target.table }}` (id, email, country, ingested_date)
 SELECT
   id,
   LOWER(email)                          AS email,
   UPPER(country_code)                   AS country,
   PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
-FROM `{{ params.raw }}_*`               -- wildcard over the raw staging's date shards
+FROM `{{ params.source.project }}.{{ params.source.dataset }}.{{ params.source.table }}`
 WHERE _TABLE_SUFFIX = @run_date         -- just today's shard
 ```
 

@@ -84,8 +84,11 @@ Voilà tout l'intérêt. Sur un repo d'ingestion, le dev ne touche jamais à la 
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
-    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" }
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw" },
+    "sql_params": {
+      "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+      "source": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers_raw_*" }
+    }
   }
 }
 ```
@@ -94,18 +97,18 @@ Le contrat d'un repo d'ingestion, c'est exactement :
 
 1. **Où lire** — un `bucket` et un motif. Utilise un **glob** (wildcards `*`), pas une regex : Cloud Storage et BigQuery matchent *nativement* un wildcard dans l'URI source, donc le listing et le chargement se font côté Google. Une regex t'obligerait à lister un préfixe puis filtrer chaque objet en code — plus lent, et plus à maintenir. La regex seulement quand un wildcard ne peut vraiment pas exprimer le match.
 2. **Ce que sont les fichiers** — le `file_format` (JSONL, CSV, Avro…), dans la config, pour que le chargement soit typé correctement.
-3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date**. Rien n'est dérivé automatiquement : le flux nomme lui-même sa table raw dans un dict `params` libre, la plateforme ne devine rien.
-4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises. La destination n'est jamais codée en dur dans le SQL — la plateforme injecte `target.project/dataset/table` en params Jinja, et tout ce que le flux a mis dans `params` (ici, `raw`) suit sans modification :
+3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans `target`, la destination propre de la tâche de chargement ; la plateforme ne fait qu'y ajouter la date du run. Rien d'autre n'est dérivé : le flux nomme `target` lui-même.
+4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises. Aucun des deux côtés de cette requête n'est codé en dur : tout le dict `sql_params` (son propre `target` et `source`, distincts du `target` de la tâche de chargement ci-dessus) est injecté dans le SQL tel quel, exactement comme le flux l'a écrit — la plateforme ne le valide ni ne le retouche :
 
 ```sql
 -- transform.sql — la seule vraie logique que le dev possède
-INSERT INTO `{{ params.project }}.{{ params.dataset }}.{{ params.table }}` (id, email, country, ingested_date)
+INSERT INTO `{{ params.target.project }}.{{ params.target.dataset }}.{{ params.target.table }}` (id, email, country, ingested_date)
 SELECT
   id,
   LOWER(email)                          AS email,
   UPPER(country_code)                   AS country,
   PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
-FROM `{{ params.raw }}_*`               -- wildcard sur les shards de la table raw
+FROM `{{ params.source.project }}.{{ params.source.dataset }}.{{ params.source.table }}`
 WHERE _TABLE_SUFFIX = @run_date         -- juste le shard du jour
 ```
 
