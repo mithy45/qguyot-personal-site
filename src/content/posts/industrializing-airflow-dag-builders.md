@@ -18,35 +18,35 @@ A team describes *what* its flow needs in a short config, and the platform gener
 {
   "name": "customers_daily_ingest",
   "ingestion": {
-    "project": "data-platform-prod",
-    "source_bucket": "landing-zone",
-    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "bucket": "landing-zone",
+    "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "raw_table": "crm_raw.customers",
-    "target_table": "crm.customers",
+    "project": "data-platform-prod",
+    "dataset": "crm",
+    "table": "customers",
     "enable_check": true
   }
 }
 ```
 
-The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing source bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below).
+The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below).
 
 ```python
 @dataclass
 class IngestionConfig(DagConfig):          # DagConfig holds name, schedule, input_assets...
-    project: str = ""
-    source_bucket: str = ""
-    source_glob: str = ""
+    bucket: str = ""                       # source GCS bucket
+    glob: str = ""                         # a glob — GCS/BigQuery match it natively
     file_format: str = "CSV"
-    raw_table: str = ""                    # loaded date-sharded as raw_table_YYYYMMDD
-    target_table: str = ""
+    project: str = ""                      # target project (and the raw staging)
+    dataset: str = ""                      # target dataset
+    table: str = ""                        # target table; loaded raw as <table>_raw_YYYYMMDD
     enable_check: bool = False
     transform_sql: str | None = None       # read once from the flow's transform.sql
     check_sql: str | None = None           # read once from check.sql (when enabled)
 
     def __post_init__(self):
         super().__post_init__()            # validates the common fields first (name is required)
-        missing = [k for k in ("project", "source_bucket", "source_glob", "raw_table", "target_table")
+        missing = [k for k in ("bucket", "glob", "project", "dataset", "table")
                    if not getattr(self, k)]
         if missing:
             raise ValueError(f"an ingestion flow needs {', '.join(missing)}")

@@ -81,36 +81,36 @@ Voilà tout l'intérêt. Sur un repo d'ingestion, le dev ne touche jamais à la 
 {
   "name": "customers_daily_ingest",
   "ingestion": {
-    "project": "data-platform-prod",
-    "source_bucket": "landing-zone",
-    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "bucket": "landing-zone",
+    "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "raw_table": "crm_raw.customers",
-    "target_table": "crm.customers"
+    "project": "data-platform-prod",
+    "dataset": "crm",
+    "table": "customers"
   }
 }
 ```
 
 Le contrat d'un repo d'ingestion, c'est exactement :
 
-1. **Où lire** — un `source_bucket` et un motif. Utilise un **glob** (wildcards `*`), pas une regex : Cloud Storage et BigQuery matchent *nativement* un wildcard dans l'URI source, donc le listing et le chargement se font côté Google. Une regex t'obligerait à lister un préfixe puis filtrer chaque objet en code — plus lent, et plus à maintenir. La regex seulement quand un wildcard ne peut vraiment pas exprimer le match.
+1. **Où lire** — un `bucket` et un motif. Utilise un **glob** (wildcards `*`), pas une regex : Cloud Storage et BigQuery matchent *nativement* un wildcard dans l'URI source, donc le listing et le chargement se font côté Google. Une regex t'obligerait à lister un préfixe puis filtrer chaque objet en code — plus lent, et plus à maintenir. La regex seulement quand un wildcard ne peut vraiment pas exprimer le match.
 2. **Ce que sont les fichiers** — le `file_format` (JSONL, CSV, Avro…), dans la config, pour que le chargement soit typé correctement.
-3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date** (`crm_raw.customers_YYYYMMDD`). Le sharding isole chaque jour d'atterrissage, le rend peu coûteux à retraiter et trivial à sélectionner par suffixe.
-4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises :
+3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date**, dérivée de la cible (`<project>.<dataset>.<table>_raw_YYYYMMDD`). Le sharding isole chaque jour d'atterrissage, le rend peu coûteux à retraiter et trivial à sélectionner par suffixe.
+4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises. La destination et la source raw ne sont jamais codées en dur dans le SQL — la plateforme les injecte en params Jinja, résolus depuis le seul `flow.json` :
 
 ```sql
 -- transform.sql — la seule vraie logique que le dev possède
-INSERT INTO `crm.customers` (id, email, country, ingested_date)
+INSERT INTO `{{ params.project }}.{{ params.dataset }}.{{ params.table }}` (id, email, country, ingested_date)
 SELECT
   id,
   LOWER(email)                          AS email,
   UPPER(country_code)                   AS country,
   PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
-FROM `crm_raw.customers_*`              -- wildcard sur les shards raw
+FROM `{{ params.raw }}`                 -- le raw staging shardé par date, déjà résolu
 WHERE _TABLE_SUFFIX = @run_date         -- juste le shard du jour
 ```
 
-C'est tout le job : un glob, un format, une table raw, une requête de transformation. Le DAG qui orchestre *load → transform*, les tests, le build, le déploiement Composer et la promotion sont tous fournis — générés depuis le type, exécutés par la CI/CD centrale.
+C'est tout le job : un glob, un format, une cible, une requête de transformation. Le DAG qui orchestre *load → transform*, les tests, le build, le déploiement Composer et la promotion sont tous fournis — générés depuis le type, exécutés par la CI/CD centrale.
 
 ## D'où vient le DAG
 

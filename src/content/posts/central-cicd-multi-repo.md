@@ -81,36 +81,36 @@ Here's the point of all of it. On an ingestion repo, the developer never touches
 {
   "name": "customers_daily_ingest",
   "ingestion": {
-    "project": "data-platform-prod",
-    "source_bucket": "landing-zone",
-    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "bucket": "landing-zone",
+    "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "raw_table": "crm_raw.customers",
-    "target_table": "crm.customers"
+    "project": "data-platform-prod",
+    "dataset": "crm",
+    "table": "customers"
   }
 }
 ```
 
 The contract for an ingestion repo is exactly:
 
-1. **Where to read** — a `source_bucket` and a pattern. Use a **glob** (`*` wildcards), not a regex: Cloud Storage and BigQuery match a wildcard in the source URI *natively*, so the listing and the load happen on Google's side. A regex would force you to list a prefix and filter every object in code — slower, and more to maintain. Reach for regex only when a wildcard genuinely can't express the match.
+1. **Where to read** — a `bucket` and a pattern. Use a **glob** (`*` wildcards), not a regex: Cloud Storage and BigQuery match a wildcard in the source URI *natively*, so the listing and the load happen on Google's side. A regex would force you to list a prefix and filter every object in code — slower, and more to maintain. Reach for regex only when a wildcard genuinely can't express the match.
 2. **What the files are** — the `file_format` (JSONL, CSV, Avro…), in the config, so the load is typed correctly.
-3. **Land it raw, date-sharded** — the matched files are loaded as-is into a **date-sharded** raw table (`crm_raw.customers_YYYYMMDD`). Sharding keeps each day's landing isolated, cheap to reprocess, and trivial to pick by suffix.
-4. **Transform into the target** — one `INSERT INTO` that reads the raw shard(s) and writes the modelled target, transformations included:
+3. **Land it raw, date-sharded** — the matched files are loaded as-is into a **date-sharded** raw table derived from the target (`<project>.<dataset>.<table>_raw_YYYYMMDD`). Sharding keeps each day's landing isolated, cheap to reprocess, and trivial to pick by suffix.
+4. **Transform into the target** — one `INSERT INTO` that reads the raw shard(s) and writes the modelled target, transformations included. The destination and the raw source are never hard-coded in the SQL — the platform injects them as Jinja params, resolved from `flow.json` alone:
 
 ```sql
 -- transform.sql — the only real logic the developer owns
-INSERT INTO `crm.customers` (id, email, country, ingested_date)
+INSERT INTO `{{ params.project }}.{{ params.dataset }}.{{ params.table }}` (id, email, country, ingested_date)
 SELECT
   id,
   LOWER(email)                          AS email,
   UPPER(country_code)                   AS country,
   PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
-FROM `crm_raw.customers_*`              -- wildcard over the raw shards
+FROM `{{ params.raw }}`                 -- the date-sharded raw staging, fully resolved
 WHERE _TABLE_SUFFIX = @run_date         -- just today's shard
 ```
 
-That's the whole job: a glob, a format, a raw table, and a transform query. The DAG that orchestrates *load → transform*, the tests, the build, the Composer deployment and the promotion are all provided — generated from the type, run by the central CI/CD.
+That's the whole job: a glob, a format, a target, and a transform query. The DAG that orchestrates *load → transform*, the tests, the build, the Composer deployment and the promotion are all provided — generated from the type, run by the central CI/CD.
 
 ## Where the DAG comes from
 

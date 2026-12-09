@@ -18,35 +18,35 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
 {
   "name": "customers_daily_ingest",
   "ingestion": {
-    "project": "data-platform-prod",
-    "source_bucket": "landing-zone",
-    "source_glob": "crm/customers/dt=*/*.jsonl",
+    "bucket": "landing-zone",
+    "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "raw_table": "crm_raw.customers",
-    "target_table": "crm.customers",
+    "project": "data-platform-prod",
+    "dataset": "crm",
+    "table": "customers",
     "enable_check": true
   }
 }
 ```
 
-La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket source ou une table cible manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas).
+La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket ou une table cible manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas).
 
 ```python
 @dataclass
 class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, input_assets...
-    project: str = ""
-    source_bucket: str = ""
-    source_glob: str = ""
+    bucket: str = ""                       # bucket GCS source
+    glob: str = ""                         # un glob — matché nativement par GCS/BigQuery
     file_format: str = "CSV"
-    raw_table: str = ""                    # chargé shardé par date : raw_table_YYYYMMDD
-    target_table: str = ""
+    project: str = ""                      # projet cible (et celui du raw staging)
+    dataset: str = ""                      # dataset cible
+    table: str = ""                        # table cible ; chargée en raw : <table>_raw_YYYYMMDD
     enable_check: bool = False
     transform_sql: str | None = None       # lu une fois depuis transform.sql
     check_sql: str | None = None           # lu une fois depuis check.sql (si activé)
 
     def __post_init__(self):
         super().__post_init__()            # valide d'abord les champs communs (name obligatoire)
-        missing = [k for k in ("project", "source_bucket", "source_glob", "raw_table", "target_table")
+        missing = [k for k in ("bucket", "glob", "project", "dataset", "table")
                    if not getattr(self, k)]
         if missing:
             raise ValueError(f"un flux d'ingestion exige {', '.join(missing)}")
