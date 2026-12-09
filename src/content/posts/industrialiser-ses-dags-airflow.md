@@ -21,15 +21,14 @@ Une équipe décrit *ce dont* son flux a besoin dans une config courte, et la pl
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "project": "data-platform-prod",
-    "dataset": "crm",
-    "table": "customers",
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" },
     "enable_check": true
   }
 }
 ```
 
-La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket ou une table cible manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas).
+La config est une **dataclass auto-validante** par type de flux : on construit un `IngestionConfig` et il vérifie ses propres exigences immédiatement — un bucket ou une table cible manquante échoue tout de suite, pas à mi-chemin de la construction du DAG. Remarque ce qui **n'y est pas** : aucun Asset de sortie. Un flux ne choisit pas ce qu'il produit — c'est la plateforme qui le décide (voir plus bas). Remarque aussi `params` : un dict libre, entièrement possédé par le flux — rien n'y est dérivé. Un flux y nomme lui-même sa table raw (`raw`), et tout ce qui s'y trouve est injecté, tel quel, dans les params Jinja du SQL aussi. flow.json lui-même est rendu comme un **template Jinja** avant d'être parsé, c'est pourquoi `{{ env }}` fonctionne ci-dessus — il n'y a pas encore de vrai pipeline multi-environnement câblé derrière, donc ça résout toujours à `"dev"`.
 
 ```python
 @dataclass
@@ -37,9 +36,10 @@ class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, inp
     bucket: str = ""                       # bucket GCS source
     glob: str = ""                         # un glob — matché nativement par GCS/BigQuery
     file_format: str = "CSV"
-    project: str = ""                      # projet cible (et celui du raw staging)
-    dataset: str = ""                      # dataset cible
-    table: str = ""                        # table cible ; chargée en raw : <table>_raw_YYYYMMDD
+    project: str = ""                      # target.project
+    dataset: str = ""                      # target.dataset
+    table: str = ""                        # target.table
+    params: dict = field(default_factory=dict)  # libre, possédé par le dev — ex. {"raw": ...}
     enable_check: bool = False
     transform_sql: str | None = None       # lu une fois depuis transform.sql
     check_sql: str | None = None           # lu une fois depuis check.sql (si activé)
@@ -50,6 +50,8 @@ class IngestionConfig(DagConfig):          # DagConfig porte name, schedule, inp
                    if not getattr(self, k)]
         if missing:
             raise ValueError(f"un flux d'ingestion exige {', '.join(missing)}")
+        if not self.params.get("raw"):
+            raise ValueError("'params.raw' est obligatoire — rien n'est dérivé automatiquement")
         if not self.transform_sql:
             raise ValueError("transform.sql est obligatoire")
         if self.enable_check and not self.check_sql:

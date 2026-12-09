@@ -21,15 +21,14 @@ A team describes *what* its flow needs in a short config, and the platform gener
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "project": "data-platform-prod",
-    "dataset": "crm",
-    "table": "customers",
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" },
     "enable_check": true
   }
 }
 ```
 
-The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below).
+The config is a **self-validating dataclass** per flow kind: build an `IngestionConfig` and it checks its own requirements on the spot — a missing bucket or target table fails loudly, not halfway through building the DAG. Notice what's **not** there: no output Asset. A flow doesn't get to name what it produces — the platform does that (more below). Notice also `params`: a free-form dict the flow owns entirely — nothing here is derived. A flow names its own raw staging table in it (`raw`), and whatever's in there is injected, verbatim, into the SQL's Jinja params too. flow.json itself is rendered as a **Jinja template** before being parsed, which is why `{{ env }}` works above — there's no real per-environment pipeline wired to it yet, so it always resolves to `"dev"`.
 
 ```python
 @dataclass
@@ -37,9 +36,10 @@ class IngestionConfig(DagConfig):          # DagConfig holds name, schedule, inp
     bucket: str = ""                       # source GCS bucket
     glob: str = ""                         # a glob — GCS/BigQuery match it natively
     file_format: str = "CSV"
-    project: str = ""                      # target project (and the raw staging)
-    dataset: str = ""                      # target dataset
-    table: str = ""                        # target table; loaded raw as <table>_raw_YYYYMMDD
+    project: str = ""                      # target.project
+    dataset: str = ""                      # target.dataset
+    table: str = ""                        # target.table
+    params: dict = field(default_factory=dict)  # free-form, developer-owned — e.g. {"raw": ...}
     enable_check: bool = False
     transform_sql: str | None = None       # read once from the flow's transform.sql
     check_sql: str | None = None           # read once from check.sql (when enabled)
@@ -50,6 +50,8 @@ class IngestionConfig(DagConfig):          # DagConfig holds name, schedule, inp
                    if not getattr(self, k)]
         if missing:
             raise ValueError(f"an ingestion flow needs {', '.join(missing)}")
+        if not self.params.get("raw"):
+            raise ValueError("'params.raw' is required — nothing is derived automatically")
         if not self.transform_sql:
             raise ValueError("transform.sql is required")
         if self.enable_check and not self.check_sql:

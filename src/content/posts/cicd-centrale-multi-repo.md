@@ -84,9 +84,8 @@ Voilà tout l'intérêt. Sur un repo d'ingestion, le dev ne touche jamais à la 
     "bucket": "landing-zone",
     "glob": "crm/customers/dt=*/*.jsonl",
     "file_format": "NEWLINE_DELIMITED_JSON",
-    "project": "data-platform-prod",
-    "dataset": "crm",
-    "table": "customers"
+    "target": { "project": "data-platform-{{ env }}", "dataset": "crm", "table": "customers" },
+    "params": { "raw": "data-platform-{{ env }}.crm.customers_raw" }
   }
 }
 ```
@@ -95,8 +94,8 @@ Le contrat d'un repo d'ingestion, c'est exactement :
 
 1. **Où lire** — un `bucket` et un motif. Utilise un **glob** (wildcards `*`), pas une regex : Cloud Storage et BigQuery matchent *nativement* un wildcard dans l'URI source, donc le listing et le chargement se font côté Google. Une regex t'obligerait à lister un préfixe puis filtrer chaque objet en code — plus lent, et plus à maintenir. La regex seulement quand un wildcard ne peut vraiment pas exprimer le match.
 2. **Ce que sont les fichiers** — le `file_format` (JSONL, CSV, Avro…), dans la config, pour que le chargement soit typé correctement.
-3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date**, dérivée de la cible (`<project>.<dataset>.<table>_raw_YYYYMMDD`). Le sharding isole chaque jour d'atterrissage, le rend peu coûteux à retraiter et trivial à sélectionner par suffixe.
-4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises. La destination et la source raw ne sont jamais codées en dur dans le SQL — la plateforme les injecte en params Jinja, résolus depuis le seul `flow.json` :
+3. **Atterrir en raw, shardé par date** — les fichiers matchés sont chargés tels quels dans une table raw **shardée par date**. Rien n'est dérivé automatiquement : le flux nomme lui-même sa table raw dans un dict `params` libre, la plateforme ne devine rien.
+4. **Transformer vers la cible** — un `INSERT INTO` qui lit le(s) shard(s) raw et écrit la table cible modélisée, transformations comprises. La destination n'est jamais codée en dur dans le SQL — la plateforme injecte `target.project/dataset/table` en params Jinja, et tout ce que le flux a mis dans `params` (ici, `raw`) suit sans modification :
 
 ```sql
 -- transform.sql — la seule vraie logique que le dev possède
@@ -106,9 +105,11 @@ SELECT
   LOWER(email)                          AS email,
   UPPER(country_code)                   AS country,
   PARSE_DATE('%Y%m%d', _TABLE_SUFFIX)   AS ingested_date
-FROM `{{ params.raw }}`                 -- le raw staging shardé par date, déjà résolu
+FROM `{{ params.raw }}_*`               -- wildcard sur les shards de la table raw
 WHERE _TABLE_SUFFIX = @run_date         -- juste le shard du jour
 ```
+
+flow.json est lui-même un template Jinja — `{{ env }}` est utilisable n'importe où dedans, comme ci-dessus. Il n'y a pas encore de vrai pipeline multi-environnement derrière : ça résout toujours à `"dev"`.
 
 C'est tout le job : un glob, un format, une cible, une requête de transformation. Le DAG qui orchestre *load → transform*, les tests, le build, le déploiement Composer et la promotion sont tous fournis — générés depuis le type, exécutés par la CI/CD centrale.
 
