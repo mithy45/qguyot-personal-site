@@ -154,32 +154,12 @@ The SQL is **not** hard-coded in the builder. It lives in the flow's own **`tran
 Each flow is a **folder** — its `flow.json`, its `transform.sql` (and `check.sql`) and the DAG file all travel together — so on Composer they land in `dags/<flow>/` and the paths always resolve. The SQL is **read once**, when the config is built, and kept in memory; the builder itself opens no file, so task construction (including the single-task parse a worker does) does no repeated I/O.
 
 ```
-input Assets
-    │
-    ▼
-  start
-    │
-    ▼
- load_raw
-    │
-    ▼
- transform
-    │
-    ▼
-  [check]
-    │
-    ▼
-   end
-    │
-    ▼
-output Asset
-```
+[input Assets] ⇢ start → load_raw → transform → [check] → end ⇢ one output Asset (= flow name)
+                 └ inlets (optional)                             └ outlet on end
 
-- **input Assets** *(optional)* — upstream Assets the flow consumes; they ride on `start` as `inlets` and drive data-aware scheduling.
-- **load_raw** — loads the globbed files into a date-sharded raw table.
-- **transform** — runs the flow's `transform.sql` (an `INSERT INTO` the target).
-- **[check]** — appears only when `enable_check` is set; runs the flow's `check.sql`.
-- **output Asset** — the single Asset, named after the flow, emitted by `end` as an `outlet`.
+load_raw lands in a date-sharded raw table; transform runs transform.sql (INSERT INTO target)
+[check] appears only when enable_check is set, and reads the flow's check.sql
+```
 
 ## Resource policy, declared once per flow
 

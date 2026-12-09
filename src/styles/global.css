@@ -561,7 +561,10 @@ pre {
   line-height: 1.55;
   margin: 20px 0;
 }
-pre code { background: none; padding: 0; color: var(--fg); font-size: inherit; }
+/* Inherit Shiki's own foreground (set inline on <pre>), not the site --fg: a plain
+   (non-highlighted) block like the ASCII diagram would otherwise be dark text on Shiki's
+   dark background = invisible. Highlighted tokens carry their own inline color regardless. */
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 article :is(pre) { max-width: none; }
 
 /* ---------- footer ---------- */
