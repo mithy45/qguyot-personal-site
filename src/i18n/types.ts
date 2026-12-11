@@ -17,7 +17,7 @@ export type Content = {
   htmlLang: string;
   metaDescription: string;
   nav: { whatIDo: string; blog: string; about: string; contact: string };
-  hero: { kicker: string; title: string; pitch: string; stackLabel: string; stack: string; cta1: string; cta2: string; ctaContact: string; yearsValue: string; yearsLabel: string; certsValue: string; certsLabel: string; articlesLabel: string };
+  hero: { kicker: string; title: string; pitch: string; stackLabel: string; stack: string; cta1: string; cta2: string; ctaContact: string };
   sections: {
     whatIDoTitle: string;
     whatIDoLede: string;

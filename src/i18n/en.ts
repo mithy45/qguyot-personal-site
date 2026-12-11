@@ -13,11 +13,6 @@ export const en: Content = {
     cta1: "See my background",
     cta2: "LinkedIn",
     ctaContact: "Get in touch",
-    yearsValue: "4+",
-    yearsLabel: "years of experience",
-    certsValue: "3×",
-    certsLabel: "GCP certified",
-    articlesLabel: "articles",
   },
   sections: {
     whatIDoTitle: "My focus",

@@ -13,11 +13,6 @@ export const fr: Content = {
     cta1: "Voir mon parcours",
     cta2: "LinkedIn",
     ctaContact: "Me contacter",
-    yearsValue: "4+",
-    yearsLabel: "ans d'expérience",
-    certsValue: "3×",
-    certsLabel: "certifié GCP",
-    articlesLabel: "articles",
   },
   sections: {
     whatIDoTitle: "Mon expertise",
