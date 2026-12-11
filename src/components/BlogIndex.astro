@@ -23,7 +23,7 @@ const posts = (await getCollection("posts"))
     {posts.length === 0 ? (
       <p class="muted">{t.sections.blogEmpty}</p>
     ) : (
-      <div class="card-list" style="margin-top:32px">
+      <div class="card-list card-list--2col" style="margin-top:32px">
         {posts.map((post) => (
           <div class="card">
             <div class="meta">
@@ -32,6 +32,12 @@ const posts = (await getCollection("posts"))
             </div>
             <h3><a href={`${p}blog/${post.id}`}>{post.data.title}</a></h3>
             <p class="muted">{post.data.summary}</p>
+            {post.data.tech && post.data.tech.length > 0 && (
+              <div class="tech-list">
+                {post.data.tech.map((tech) => <span class="tech-pill">{tech}</span>)}
+              </div>
+            )}
+            <span class="card-more">{t.blog.readMore}</span>
           </div>
         ))}
       </div>
