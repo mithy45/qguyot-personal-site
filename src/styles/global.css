@@ -1,47 +1,71 @@
 :root {
   --bg: #fbfbfd;
   --surface: #ffffff;
+  --surface-2: #f5f6f8;
   --fg: #16181d;
   --muted: #5b6270;
   --border: #e7e8ec;
   --accent: #1a73e8;
+  --accent-2: #7c3aed;
   --accent-soft: #e8f0fe;
   --radius: 14px;
   --max-width: 1080px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 2px 4px rgba(16, 24, 40, 0.05), 0 18px 48px rgba(16, 24, 40, 0.12);
+  --logo-filter: grayscale(1) brightness(0) opacity(0.52);
+  --logo-filter-hover: none;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0c0d10;
     --surface: #141619;
+    --surface-2: #1a1d22;
     --fg: #ecedf1;
     --muted: #9aa1b1;
     --border: #262a31;
     --accent: #7cacf8;
+    --accent-2: #b794f6;
     --accent-soft: #16202f;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 20px 50px rgba(0, 0, 0, 0.5);
+    --logo-filter: grayscale(1) brightness(0) invert(1) opacity(0.62);
+    --logo-filter-hover: none;
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0c0d10;
   --surface: #141619;
+  --surface-2: #1a1d22;
   --fg: #ecedf1;
   --muted: #9aa1b1;
   --border: #262a31;
   --accent: #7cacf8;
+  --accent-2: #b794f6;
   --accent-soft: #16202f;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 20px 50px rgba(0, 0, 0, 0.5);
+  --logo-filter: grayscale(1) brightness(0) invert(1) opacity(0.62);
+  --logo-filter-hover: none;
+  color-scheme: dark;
 }
 :root[data-theme="light"] {
   --bg: #fbfbfd;
   --surface: #ffffff;
+  --surface-2: #f5f6f8;
   --fg: #16181d;
   --muted: #5b6270;
   --border: #e7e8ec;
   --accent: #1a73e8;
+  --accent-2: #7c3aed;
   --accent-soft: #e8f0fe;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 2px 4px rgba(16, 24, 40, 0.05), 0 18px 48px rgba(16, 24, 40, 0.12);
+  --logo-filter: grayscale(1) brightness(0) opacity(0.52);
+  --logo-filter-hover: none;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -97,6 +121,7 @@ header.site-header a.logo {
 header.site-header nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px 20px;
   font-size: 16px;
 }
@@ -107,6 +132,35 @@ header.site-header nav a:hover { color: var(--fg); text-decoration: none; }
 .lang-switch a.active { color: var(--accent); }
 .lang-switch .sep { color: var(--border); }
 
+/* theme toggle */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.theme-toggle:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.theme-toggle svg { width: 18px; height: 18px; display: block; }
+/* Show sun in dark mode (click → light), moon in light mode (click → dark). */
+.theme-toggle .icon-sun { display: none; }
+.theme-toggle .icon-moon { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+}
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
 /* ---------- sections ---------- */
 section {
   padding: 64px 0;
@@ -116,13 +170,25 @@ section:last-of-type { border-bottom: none; }
 
 /* Full-bleed hero band: breaks out of the constrained .wrap to span the viewport */
 #hero {
+  position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  padding: 72px 0 64px;
+  padding: 84px 0 72px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  overflow: hidden;
 }
+#hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 90% at 12% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+    radial-gradient(50% 80% at 100% 0%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 55%);
+}
+.hero-inner { position: relative; }
 .hero-inner {
   max-width: 1320px;
   margin: 0 auto;
@@ -166,9 +232,43 @@ section:last-of-type { border-bottom: none; }
   font-size: 1.18rem;
   font-weight: 500;
   color: var(--muted);
-  max-width: none;
-  margin: 0 0 20px;
+  max-width: 46ch;
+  margin: 0 0 22px;
 }
+
+/* small framing label so the tech pills read as a deliberate "core stack", not CV tags */
+.hero-stack-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+/* stack rendered as pills instead of a plain dot-separated line */
+.hero-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-stack .chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
 .hero-text p:last-child { color: var(--muted); font-size: 0.98rem; margin: 0; }
 
 .hero-certs-right {
@@ -245,6 +345,8 @@ p.lede {
   overflow: hidden;
 }
 .cap {
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   padding: 28px 26px;
   transition: background 0.16s ease;
@@ -257,11 +359,18 @@ p.lede {
   letter-spacing: 0.12em;
   margin-bottom: 14px;
 }
+.cap-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
 .cap-body h3 { font-size: 1.45rem; margin-bottom: 12px; }
 .cap-body p { margin: 0; }
+/* Pin the link to the bottom so it lines up across cards regardless of text length. */
 .cap-link {
-  display: inline-block;
-  margin-top: 16px;
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 16px;
   font-size: 14px;
   font-weight: 600;
   color: var(--accent);
@@ -276,15 +385,19 @@ p.lede {
 /* ---------- cards (blog) ---------- */
 .card-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 24px;
 }
+/* Home: the 4 latest posts as a clean 2×2 grid instead of an awkward 3 + 1 wrap. */
+.card-list--2col { grid-template-columns: repeat(2, 1fr); }
 .card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
-  padding: 32px 34px 34px;
+  padding: 30px 32px 32px;
   overflow: hidden;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
@@ -295,33 +408,53 @@ p.lede {
   left: 0;
   width: 100%;
   height: 4px;
-  background: linear-gradient(90deg, var(--accent), #7cacf8);
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
   opacity: 0;
   transition: opacity 0.18s ease;
 }
 .card:hover {
   transform: translateY(-4px);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 .card:hover::before { opacity: 1; }
-.card h3 { font-size: 1.5rem; line-height: 1.25; margin-bottom: 12px; }
+.card h3 { font-size: 1.4rem; line-height: 1.28; margin-bottom: 12px; }
 .card h3 a { color: var(--fg); }
-.card h3 a:hover { color: var(--accent); text-decoration: none; }
-.card p.muted { font-size: 1.02rem; margin: 0; }
+/* Stretched link: the whole card is clickable via the title anchor. */
+.card h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card:hover h3 a { color: var(--accent); text-decoration: none; }
+.card p.muted { font-size: 0.98rem; margin: 0; }
 .card .meta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+/* Read cue pinned to the bottom so every card in a row lines up. */
+.card-more {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.card:hover .card-more { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 680px) {
+  .card-list--2col { grid-template-columns: 1fr; }
 }
 
 /* ---------- buttons ---------- */
 .blog-cta { margin-top: 28px; }
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 12px 24px;
   border-radius: 10px;
   background: var(--accent);
@@ -329,9 +462,19 @@ p.lede {
   font-weight: 600;
   font-size: 1rem;
   border: 1px solid var(--accent);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
 }
-.btn:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow); opacity: 0.95; }
+.btn:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-lg); filter: brightness(1.05); }
+.btn-ghost {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  filter: none;
+}
 
 /* ---------- tags ---------- */
 .tag-list { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -351,7 +494,36 @@ p.lede {
   color: color-mix(in srgb, var(--accent) 85%, var(--fg));
   font-weight: 600;
 }
-.tag-sm { padding: 2px 9px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.tag-sm {
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+/* tech stack pills — neutral, distinct from the accent category tag */
+.tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.tech-pill {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.tech-list--article { margin: 4px 0 8px; }
 
 /* ---------- hero certifications (right side) ---------- */
 .hero-cred-label {
@@ -366,19 +538,29 @@ p.lede {
 .cert-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 22px;
+  gap: 20px;
   align-items: center;
 }
 .cert-badge-img {
-  height: 128px;
+  height: 112px;
   width: auto;
-  transition: transform 0.16s ease;
+  transition: transform 0.16s ease, filter 0.16s ease;
+  filter: drop-shadow(0 4px 12px rgba(16, 24, 40, 0.1));
 }
 .cert-badge-img:hover { transform: translateY(-3px); }
 
+@media (max-width: 1024px) {
+  .cert-badge-img { height: 100px; }
+}
+@media (max-width: 920px) {
+  .cert-badge-img { height: 92px; }
+}
 @media (max-width: 560px) {
   .cert-badges { gap: 16px; }
-  .cert-badge-img { height: 96px; }
+  .cert-badge-img { height: 84px; }
+}
+@media (max-width: 380px) {
+  .cert-badge-img { height: 72px; }
 }
 
 /* ---------- company logo bar (full-bleed, right below hero) ---------- */
@@ -386,9 +568,21 @@ p.lede {
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
-  background: #f5f6f8;
+  /* Constant light plaque in both themes so brand-colored logos (incl. dark ones) read. */
+  background: #f4f5f7;
+  border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
-  padding: 10px 0;
+  padding: 28px 0 32px;
+}
+.logo-bar-label {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin: 0 0 20px;
 }
 .marquee {
   position: relative;
@@ -402,8 +596,7 @@ p.lede {
   display: flex;
   align-items: center;
   width: max-content;
-  padding: 16px 0;
-  animation: marquee-scroll 34s linear infinite;
+  animation: marquee-scroll 38s linear infinite;
   will-change: transform;
 }
 .marquee:hover .marquee-track { animation-play-state: paused; }
@@ -412,27 +605,30 @@ p.lede {
   align-items: center;
   justify-content: center;
   flex: none;
-  height: 92px;
-  margin-right: 72px;
-  transition: transform 0.16s ease;
+  height: 56px;
+  margin-right: 80px;
 }
-.marquee-item:hover { transform: translateY(-2px); }
+/* Logos keep their original brand colors. The bar sits on a constant light plaque (see
+   .logo-bar) so dark-fill marks (Sephora, SFEIR) stay readable in dark mode too. */
 .company-logo {
-  max-height: 46px;
-  max-width: 280px;
+  max-height: 34px;
+  max-width: 190px;
   width: auto;
   height: auto;
   object-fit: contain;
+  transition: transform 0.22s ease;
 }
+.marquee-item:hover .company-logo { transform: translateY(-2px); }
 
 @media (max-width: 560px) {
+  .logo-bar { padding: 22px 0 24px; }
   .marquee {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   }
-  .marquee-track { animation-duration: 20s; }
-  .marquee-item { height: 72px; margin-right: 44px; }
-  .company-logo { max-height: 38px; max-width: 170px; }
+  .marquee-track { animation-duration: 24s; }
+  .marquee-item { height: 48px; margin-right: 52px; }
+  .company-logo { max-height: 28px; max-width: 150px; }
 }
 
 @keyframes marquee-scroll {
@@ -514,7 +710,8 @@ p.lede {
   margin-bottom: 4px;
 }
 .tl-company { margin: 0 0 2px; font-size: 1.25rem; }
-.tl-client-logo { display: block; height: 18px; width: auto; margin-top: 12px; }
+/* Monochrome so the (black-fill) Sephora SVG stays readable in dark mode too */
+.tl-client-logo { display: block; height: 18px; width: auto; margin-top: 12px; filter: var(--logo-filter); }
 .tl-role { display: block; color: var(--accent); font-weight: 600; font-size: 0.98rem; margin-bottom: 8px; }
 .tl-entry p.muted { margin: 0; font-size: 0.98rem; }
 
@@ -529,27 +726,6 @@ article h3 { font-size: 1.2rem; margin-top: 28px; }
 article p, article li { color: var(--fg); }
 article ul { padding-left: 20px; }
 article :is(p, ul, ol) { max-width: 72ch; }
-
-/* ---------- case study ---------- */
-.tl-cs-link { margin-top: 12px; }
-.cs-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin: 24px 0 4px;
-  font-size: 0.95rem;
-  color: var(--muted);
-}
-.cs-meta strong {
-  color: var(--accent);
-  font-weight: 600;
-  margin-right: 8px;
-  text-transform: uppercase;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-}
-.cs-tags { margin: 18px 0 4px; }
-.cs-body { margin-top: 12px; }
 
 pre {
   background: var(--surface);
@@ -566,6 +742,14 @@ pre {
    dark background = invisible. Highlighted tokens carry their own inline color regardless. */
 pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 article :is(pre) { max-width: none; }
+
+/* ---------- contact actions ---------- */
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
 
 /* ---------- footer ---------- */
 footer.site-footer {
@@ -606,7 +790,13 @@ code {
 @media (max-width: 560px) {
   body { font-size: 16px; }
   section { padding: 48px 0; }
-  #hero { padding: 56px 0 48px; }
+  #hero { padding: 56px 0 44px; }
   .exp-head { flex-direction: column; }
   .exp-meta { white-space: normal; }
+  .card { padding: 26px 24px 28px; }
+  .card h3 { font-size: 1.3rem; }
+  h2 { font-size: 1.6rem; }
+  .about-tagline { font-size: 1.3rem; }
+  .contact-actions { width: 100%; }
+  .contact-actions .btn { flex: 1 1 auto; justify-content: center; }
 }

@@ -6,14 +6,18 @@ export const en: Content = {
   nav: { whatIDo: "Expertise", blog: "Blog", about: "About", contact: "Contact" },
   hero: {
     kicker: "Data Architect · Data Engineer · GCP · Paris",
-    title: "Reliable, automated, maintainable data pipelines.",
+    title: "Data platforms your team can trust in production.",
+    pitch: "Reliable, automated pipelines — from the SQL model to the Beam job, infrastructure included.",
+    stackLabel: "Core stack",
     stack: "BigQuery · Airflow · Dataform · Dataflow · Terraform",
-    cta1: "See my background ↓",
+    cta1: "See my background",
     cta2: "LinkedIn",
+    ctaContact: "Get in touch",
   },
   sections: {
     whatIDoTitle: "My focus",
-    whatIDoLede: "The work I do best.",
+    whatIDoLede: "Where I create the most value.",
+    trustedBy: "Experience with",
     capLink: "Concretely →",
     certificationsTitle: "Certifications",
     experienceTitle: "Where I've worked",
@@ -21,8 +25,8 @@ export const en: Content = {
     blogTitle: "Blog",
     blogEmpty: "Articles coming soon.",
     contactTitle: "Contact",
-    contactBody: "An opportunity, a Data/GCP question, or just want to chat? Reach me through any of the links below.",
-    caseStudyLink: "Read the write-up →",
+    contactBody: "Open to new opportunities and consulting work on data platforms. A Data/GCP question, or just want to chat? Let's talk.",
+    writeupLink: "Read the write-up →",
   },
   capabilities: [
     {
@@ -77,6 +81,6 @@ export const en: Content = {
       description: "Data pipelines, monitoring across the chain, and a Data Lineage tool feeding the data catalog — on GCP, in a 3-year apprenticeship.",
     },
   ],
-  blog: { title: "Blog", heading: "Articles", lede: "Field notes on data engineering, GCP and flow industrialization.", back: "← Blog", seeAll: "See all articles →" },
+  blog: { title: "Blog", heading: "Articles", lede: "Field notes on data engineering, GCP and flow industrialization.", back: "← Blog", seeAll: "See all articles →", readMore: "Read article →" },
   footer: "Data Architect & Data Engineer GCP.",
 };

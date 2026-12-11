@@ -11,17 +11,17 @@ export type TimelineEntry = {
   description: string;
   clientLogo?: string;
   clientName?: string;
-  caseStudyUrl?: string;
 };
 
 export type Content = {
   htmlLang: string;
   metaDescription: string;
   nav: { whatIDo: string; blog: string; about: string; contact: string };
-  hero: { kicker: string; title: string; stack: string; cta1: string; cta2: string };
+  hero: { kicker: string; title: string; pitch: string; stackLabel: string; stack: string; cta1: string; cta2: string; ctaContact: string };
   sections: {
     whatIDoTitle: string;
     whatIDoLede: string;
+    trustedBy: string;
     capLink: string;
     certificationsTitle: string;
     experienceTitle: string;
@@ -30,7 +30,7 @@ export type Content = {
     blogEmpty: string;
     contactTitle: string;
     contactBody: string;
-    caseStudyLink: string;
+    writeupLink: string;
   };
   capabilities: Capability[];
   certifications: Certification[];
@@ -42,6 +42,6 @@ export type Content = {
     closing: string;
   };
   timeline: TimelineEntry[];
-  blog: { title: string; heading: string; lede: string; back: string; seeAll: string };
+  blog: { title: string; heading: string; lede: string; back: string; seeAll: string; readMore: string };
   footer: string;
 };

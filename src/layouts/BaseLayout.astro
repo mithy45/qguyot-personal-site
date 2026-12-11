@@ -24,6 +24,15 @@ const frHref = localizedUrl(base, "fr", path);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var t = localStorage.getItem("theme");
+          if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
     <title>{title}</title>
     <meta name="description" content={description ?? t.metaDescription} />
     <link rel="icon" href={`${base}favicon.svg`} />
@@ -44,6 +53,10 @@ const frHref = localizedUrl(base, "fr", path);
             <span class="sep">/</span>
             <a href={frHref} class={lang === "fr" ? "active" : ""} aria-label="Français">FR</a>
           </span>
+          <button class="theme-toggle" type="button" aria-label={lang === "fr" ? "Changer de thème" : "Toggle theme"} title={lang === "fr" ? "Changer de thème" : "Toggle theme"}>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-14a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1zm0 15a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zM4 11H2.5a1 1 0 1 0 0 2H4a1 1 0 1 0 0-2zm17.5 0H20a1 1 0 1 0 0 2h1.5a1 1 0 1 0 0-2zM5.6 5.6a1 1 0 0 1 1.4 0l1 1a1 1 0 0 1-1.4 1.4l-1-1a1 1 0 0 1 0-1.4zm10.4 10.4a1 1 0 0 1 1.4 0l1 1a1 1 0 0 1-1.4 1.4l-1-1a1 1 0 0 1 0-1.4zM18.4 5.6a1 1 0 0 1 0 1.4l-1 1a1 1 0 1 1-1.4-1.4l1-1a1 1 0 0 1 1.4 0zM8 16a1 1 0 0 1 0 1.4l-1 1a1 1 0 0 1-1.4-1.4l1-1a1 1 0 0 1 1.4 0z"/></svg>
+          </button>
         </nav>
       </div>
     </header>
@@ -66,5 +79,21 @@ const frHref = localizedUrl(base, "fr", path);
         </div>
       </div>
     </footer>
+    <script is:inline>
+      (function () {
+        var btn = document.querySelector(".theme-toggle");
+        if (!btn) return;
+        function current() {
+          var attr = document.documentElement.getAttribute("data-theme");
+          if (attr) return attr;
+          return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        btn.addEventListener("click", function () {
+          var next = current() === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem("theme", next); } catch (e) {}
+        });
+      })();
+    </script>
   </body>
 </html>

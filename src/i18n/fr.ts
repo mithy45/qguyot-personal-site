@@ -6,14 +6,18 @@ export const fr: Content = {
   nav: { whatIDo: "Expertise", blog: "Blog", about: "À propos", contact: "Contact" },
   hero: {
     kicker: "Data Architect · Data Engineer · GCP · Paris",
-    title: "Pipelines de données fiables, automatisés, maintenables.",
+    title: "Des plateformes data fiables jusqu'en production.",
+    pitch: "Des pipelines fiables et automatisés — du modèle SQL au job Beam, infrastructure comprise.",
+    stackLabel: "Stack principale",
     stack: "BigQuery · Airflow · Dataform · Dataflow · Terraform",
-    cta1: "Voir mon parcours ↓",
+    cta1: "Voir mon parcours",
     cta2: "LinkedIn",
+    ctaContact: "Me contacter",
   },
   sections: {
     whatIDoTitle: "Mon expertise",
-    whatIDoLede: "Le travail que je fais le mieux.",
+    whatIDoLede: "Là où j'apporte le plus de valeur.",
+    trustedBy: "Expérience chez",
     capLink: "Concrètement →",
     certificationsTitle: "Certifications",
     experienceTitle: "Où j'ai travaillé",
@@ -21,8 +25,8 @@ export const fr: Content = {
     blogTitle: "Blog",
     blogEmpty: "Articles à venir.",
     contactTitle: "Contact",
-    contactBody: "Une opportunité, une question Data/GCP, ou juste l'envie d'échanger ? Joignez-moi via l'un des liens ci-dessous.",
-    caseStudyLink: "Lire l'article →",
+    contactBody: "Ouvert aux opportunités et aux missions de conseil autour des plateformes data. Une question Data/GCP, ou juste l'envie d'échanger ? Parlons-en.",
+    writeupLink: "Lire l'article →",
   },
   capabilities: [
     {
@@ -77,6 +81,6 @@ export const fr: Content = {
       description: "Pipelines de données, supervision de la chaîne et outil de Data Lineage alimentant le catalogue — sur GCP, en alternance pendant 3 ans.",
     },
   ],
-  blog: { title: "Blog", heading: "Articles", lede: "Notes de terrain sur la data engineering, GCP et l'industrialisation des flux.", back: "← Blog", seeAll: "Voir tous les articles →" },
+  blog: { title: "Blog", heading: "Articles", lede: "Notes de terrain sur la data engineering, GCP et l'industrialisation des flux.", back: "← Blog", seeAll: "Voir tous les articles →", readMore: "Lire l'article →" },
   footer: "Data Architect & Data Engineer GCP.",
 };

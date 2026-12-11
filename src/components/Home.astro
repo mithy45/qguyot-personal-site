@@ -33,11 +33,11 @@ const pageTitle = lang === "en"
           <div class="hero-text">
             <p class="kicker">{t.hero.kicker}</p>
             <h1>{t.hero.title}</h1>
-            <p class="lede">{t.hero.stack}</p>
-            <p>
-              <a href="#about">{t.hero.cta1}</a> ·
-              <a href="https://www.linkedin.com/in/qguyot/">{t.hero.cta2}</a>
-            </p>
+            <p class="lede">{t.hero.pitch}</p>
+            <span class="hero-stack-label">{t.hero.stackLabel}</span>
+            <ul class="hero-stack">
+              {t.hero.stack.split(" · ").map((s) => <li class="chip">{s}</li>)}
+            </ul>
           </div>
         </div>
         <div class="hero-certs-right">
@@ -53,6 +53,7 @@ const pageTitle = lang === "en"
   </section>
 
   <div class="logo-bar">
+    <span class="logo-bar-label">{t.sections.trustedBy}</span>
     <div class="marquee">
       <div class="marquee-track">
         {[...companies, ...companies, ...companies].map((c) => (
@@ -83,7 +84,7 @@ const pageTitle = lang === "en"
             <h3>{c.title}</h3>
             <p class="muted">{c.body}</p>
             {c.href
-              ? <a class="cap-link" href={`${p}${c.href}`}>{t.sections.caseStudyLink}</a>
+              ? <a class="cap-link" href={`${p}${c.href}`}>{t.sections.writeupLink}</a>
               : <a class="cap-link" href="#about">{t.sections.capLink}</a>}
           </div>
         </div>
@@ -97,7 +98,7 @@ const pageTitle = lang === "en"
     {latestPosts.length === 0 ? (
       <p class="muted">{t.sections.blogEmpty}</p>
     ) : (
-      <div class="card-list">
+      <div class="card-list card-list--2col">
         {latestPosts.map((post) => (
           <div class="card">
             <div class="meta">
@@ -106,6 +107,12 @@ const pageTitle = lang === "en"
             </div>
             <h3><a href={`${p}blog/${post.id}`}>{post.data.title}</a></h3>
             <p class="muted">{post.data.summary}</p>
+            {post.data.tech && post.data.tech.length > 0 && (
+              <div class="tech-list">
+                {post.data.tech.map((tech) => <span class="tech-pill">{tech}</span>)}
+              </div>
+            )}
+            <span class="card-more">{t.blog.readMore}</span>
           </div>
         ))}
       </div>
@@ -135,9 +142,6 @@ const pageTitle = lang === "en"
             {e.clientLogo && (
               <img src={`${base}${e.clientLogo}`} alt={e.clientName} title={e.clientName} class="tl-client-logo" loading="lazy" />
             )}
-            {e.caseStudyUrl && (
-              <a class="cap-link tl-cs-link" href={`${p}${e.caseStudyUrl}`}>{t.sections.caseStudyLink}</a>
-            )}
           </div>
         ))}
       </div>
@@ -148,5 +152,10 @@ const pageTitle = lang === "en"
     <div class="section-number">04 / 04</div>
     <h2>{t.sections.contactTitle}</h2>
     <p class="muted">{t.sections.contactBody}</p>
+    <div class="contact-actions">
+      <a class="btn" href="mailto:quentin.guyot.etu@gmail.com">{t.hero.ctaContact}</a>
+      <a class="btn btn-ghost" href="https://www.linkedin.com/in/qguyot/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn btn-ghost" href="https://github.com/mithy45" target="_blank" rel="noopener">GitHub</a>
+    </div>
   </section>
 </BaseLayout>
