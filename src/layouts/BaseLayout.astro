@@ -17,6 +17,28 @@ const p = lang === "en" ? base : `${base}fr/`;
 
 const enHref = localizedUrl(base, "en", path);
 const frHref = localizedUrl(base, "fr", path);
+
+// Absolute URLs for canonical / social cards (Astro.site = https://mithy45.github.io)
+const site = Astro.site;
+const canonical = new URL(Astro.url.pathname, site);
+const ogImage = new URL(`${base}og.png`, site);
+const enAbs = new URL(enHref, site);
+const frAbs = new URL(frHref, site);
+const metaDesc = description ?? t.metaDescription;
+const ogLocale = lang === "fr" ? "fr_FR" : "en_US";
+const ogLocaleAlt = lang === "fr" ? "en_US" : "fr_FR";
+
+const personLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Quentin Guyot",
+  jobTitle: "Data Architect & Data Engineer",
+  url: new URL(base, site).href,
+  image: ogImage.href,
+  sameAs: ["https://www.linkedin.com/in/qguyot/", "https://github.com/mithy45"],
+  knowsAbout: ["BigQuery", "Apache Airflow", "Dataform", "Dataflow", "Terraform", "Google Cloud Platform"],
+  address: { "@type": "PostalAddress", addressLocality: "Paris", addressCountry: "FR" },
+};
 ---
 
 <!doctype html>
@@ -34,10 +56,34 @@ const frHref = localizedUrl(base, "fr", path);
       })();
     </script>
     <title>{title}</title>
-    <meta name="description" content={description ?? t.metaDescription} />
+    <meta name="description" content={metaDesc} />
     <link rel="icon" href={`${base}favicon.svg`} />
-    <link rel="alternate" hreflang="en" href={enHref} />
-    <link rel="alternate" hreflang="fr" href={frHref} />
+    <link rel="canonical" href={canonical.href} />
+    <link rel="alternate" hreflang="en" href={enAbs.href} />
+    <link rel="alternate" hreflang="fr" href={frAbs.href} />
+    <link rel="alternate" hreflang="x-default" href={enAbs.href} />
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Quentin Guyot" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDesc} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={ogLocaleAlt} />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={metaDesc} />
+    <meta name="twitter:image" content={ogImage.href} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
   </head>
   <body>
     <header class="site-header">
