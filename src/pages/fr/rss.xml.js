@@ -9,7 +9,7 @@ export async function GET(context) {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   return rss({
-    title: "Quentin Guyot — Blog",
+    title: "Quentin GUYOT — Blog",
     description: "Notes de terrain sur la data engineering, GCP et l'industrialisation des flux.",
     site: context.site,
     items: posts.map((p) => ({

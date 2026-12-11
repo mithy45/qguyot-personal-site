@@ -15,7 +15,7 @@ const posts = (await getCollection("posts"))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
 
-<BaseLayout title={`${t.blog.title} — Quentin Guyot`} lang={lang} path="blog">
+<BaseLayout title={`${t.blog.title} — Quentin GUYOT`} lang={lang} path="blog">
   <section>
     <div class="section-number">{t.blog.title}</div>
     <h1>{t.blog.heading}</h1>
