@@ -5,6 +5,7 @@ date: 2026-12-04
 lang: "fr"
 tag: "Security"
 tech: ["Containers", "CI/CD"]
+translationKey: "security-remediation"
 ---
 
 Tôt ou tard, un rapport de sécurité atterrit sur une équipe plateforme : des dizaines de services, répartis sur plusieurs projets cloud, signalés comme potentiellement affectés par une vulnérabilité critique — un runtime obsolète, une image de base vulnérable, une dépendance signalée. Le rapport est une liste plate, sans verdict. Patcher tout de façon indifférenciée est lent, risqué, et passe souvent à côté de l'essentiel. Les vraies questions sont : **lesquels de ces services sont réellement affectés, lesquels sont réellement exploitables, et dans quel ordre les corriger sans perturber la production ?**

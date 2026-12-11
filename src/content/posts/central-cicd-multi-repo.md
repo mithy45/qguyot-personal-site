@@ -5,6 +5,7 @@ date: 2026-12-08
 lang: "en"
 tag: "Platform engineering"
 tech: ["CI/CD", "GitHub Actions", "Cloud Composer"]
+translationKey: "central-cicd"
 ---
 
 A data platform rarely lives in a single repository. Each flow, each ingestion, each service has its own — it is cleaner, it scopes ownership, and it keeps the blast radius small. The cost appears later: **every repo also carries its own CI/CD**, copy-pasted from a neighbour, each drifting a little further from the others. A fix to the deploy step has to land in forty places, and the oldest pipelines become the ones no one wants to touch. The per-repo isolation you wanted has turned your pipeline into forty slightly different pipelines.

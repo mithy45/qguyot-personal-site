@@ -5,6 +5,7 @@ date: 2026-12-06
 lang: "en"
 tag: "Platform engineering"
 tech: ["Airflow", "Cloud Composer"]
+translationKey: "airflow-resources"
 ---
 
 Sooner or later, a single DAG becomes the one that disrupts everything else: a nightly backfill, a fan-out across ten thousand files, a handful of tasks that each run for an hour. It fills every worker slot, and the small, business-critical pipelines end up queued behind it. The scheduler is not malfunctioning — it is doing exactly what it was told, which includes nothing in particular about fairness.

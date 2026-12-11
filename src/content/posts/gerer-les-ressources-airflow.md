@@ -5,6 +5,7 @@ date: 2026-12-06
 lang: "fr"
 tag: "Platform engineering"
 tech: ["Airflow", "Cloud Composer"]
+translationKey: "airflow-resources"
 ---
 
 Tôt ou tard, un DAG devient celui qui perturbe tous les autres : un backfill nocturne, un fan-out sur dix mille fichiers, quelques tâches qui tournent une heure chacune. Il remplit tous les slots de worker, et les petits pipelines critiques se retrouvent en file derrière lui. Le scheduler n'est pas défaillant — il fait exactement ce qu'on lui a demandé, ce qui n'inclut rien de particulier en matière d'équité.

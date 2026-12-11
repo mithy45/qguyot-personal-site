@@ -5,6 +5,7 @@ date: 2026-12-03
 lang: "fr"
 tag: "Data Engineering"
 tech: ["BigQuery", "Dataform", "SQL"]
+translationKey: "sql-dataform"
 ---
 
 Cela commence généralement de la même manière : quelques requêtes SQL dans BigQuery, planifiées par un script ou un `bq query` en cron, et le premier dashboard est en ligne en quelques jours. Les requêtes fonctionnent, alors elles restent. Une table en devient dix, puis cent, chacune lisant la précédente. Un jour, une colonne est renommée, plusieurs dashboards se brisent, et la personne qui connaissait l'ordre d'exécution est partie. Le SQL tourne toujours — il ne peut simplement plus être modifié sans risque.

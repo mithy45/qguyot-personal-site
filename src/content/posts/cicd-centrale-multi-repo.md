@@ -5,6 +5,7 @@ date: 2026-12-08
 lang: "fr"
 tag: "Platform engineering"
 tech: ["CI/CD", "GitHub Actions", "Cloud Composer"]
+translationKey: "central-cicd"
 ---
 
 Une plateforme data vit rarement dans un seul repo. Chaque flux, chaque ingestion, chaque service a le sien — c'est plus propre, cela cadre la responsabilité, cela limite le rayon d'impact. Le coût apparaît plus tard : **chaque repo porte aussi sa propre CI/CD**, copiée-collée d'un voisin, dérivant un peu plus à chaque fois. Un correctif sur l'étape de déploiement doit atterrir dans quarante endroits, et les pipelines les plus anciens deviennent ceux auxquels personne ne veut toucher. L'isolation par repo recherchée a transformé le pipeline en quarante pipelines légèrement différents.

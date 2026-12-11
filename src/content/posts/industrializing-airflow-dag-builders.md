@@ -5,6 +5,7 @@ date: 2026-12-03
 lang: "en"
 tag: "Platform engineering"
 tech: ["Airflow", "Cloud Composer", "Python", "BigQuery"]
+translationKey: "industrializing-airflow"
 ---
 
 Every data team reaches the same wall. The first few Airflow DAGs are straightforward to write. By the thirtieth, you are copy-pasting the same scheduling, the same dependency wiring, the same monitoring — each one slightly different. A small mistake anywhere in that plumbing silently breaks a pipeline in production, and it goes unnoticed until a downstream table is stale.
