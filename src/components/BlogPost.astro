@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { render } from "astro:content";
+import { getCollection, render } from "astro:content";
 import { content, localizedUrl, type Lang } from "../i18n/content";
 
 interface Props { post: any; lang: Lang }
@@ -10,9 +10,20 @@ const base = import.meta.env.BASE_URL;
 const p = localizedUrl(base, lang);
 const dateFmt = lang === "en" ? "en-US" : "fr-FR";
 const { Content } = await render(post);
+
+// hreflang + language switcher pointing to the exact translation (EN/FR slugs differ)
+const key = post.data.translationKey;
+let translations: { en: string; fr: string } | undefined;
+if (key) {
+  const all = await getCollection("posts");
+  const other = all.find((x) => x.data.lang !== lang && x.data.translationKey === key);
+  const enSlug = lang === "en" ? post.id : other?.id;
+  const frSlug = lang === "fr" ? post.id : other?.id;
+  if (enSlug && frSlug) translations = { en: `blog/${enSlug}`, fr: `blog/${frSlug}` };
+}
 ---
 
-<BaseLayout title={`${post.data.title} — Quentin Guyot`} lang={lang} path="blog" description={post.data.summary}>
+<BaseLayout title={`${post.data.title} — Quentin Guyot`} lang={lang} path="blog" description={post.data.summary} translations={translations}>
   <article>
     <div class="section-number"><a href={`${p}blog`}>{t.blog.back}</a></div>
     <h1>{post.data.title}</h1>

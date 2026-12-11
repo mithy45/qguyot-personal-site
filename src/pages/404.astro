@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title="404 — Page not found — Quentin Guyot" lang="en" path="">
+  <section class="notfound">
+    <p class="section-number">404</p>
+    <h1>This page took a wrong turn.</h1>
+    <p class="lede">The page you're looking for doesn't exist or has moved.</p>
+    <p class="muted">La page que vous cherchez n'existe pas ou a été déplacée.</p>
+    <div class="contact-actions">
+      <a class="btn" href={base}>Back to home</a>
+      <a class="btn btn-ghost" href={`${base}blog`}>Read the blog</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notfound { padding: 96px 0; max-width: 60ch; }
+  .notfound h1 { margin-top: 8px; }
+  .notfound .lede { margin-bottom: 4px; }
+</style>
