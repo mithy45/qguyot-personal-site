@@ -60,7 +60,7 @@ Comment ça arrive *automatiquement* ? Deux options propres : un **template de r
 
 ## CI : tests et build, pour qu'un flux cassé ne parte jamais
 
-Le volet CI est identique pour chaque repo d'ingestion puisque le pipeline central le possède : **tests unitaires** et — celui qui attrape le plus — **valider le flux**. La validation n'est pas réimplémentée dans le repo CI/CD : le pipeline lit le flux et **envoie sa config au repo qui possède le builder**, qui exécute sa propre validation de config et renvoie les erreurs. Les règles (champs requis, format de fichier supporté, fichiers SQL présents) vivent en un seul endroit, et un flux cassé échoue en CI — pas dans l'UI Composer trois jours plus tard.
+Le volet CI est identique pour chaque repo d'ingestion puisque le pipeline central le possède : **tests unitaires** et — celui qui attrape le plus — **valider le flux**. La validation n'est pas réimplémentée dans le repo CI/CD : le pipeline lit le flux et **envoie son texte de config brut au repo qui possède le builder**, qui **rend d'abord le template `flow.json`** — en résolvant `{{ env }}` en `dev` — puis valide l'objet *rendu*. La CI valide donc exactement la config que Composer construira, pas le template brut, et renvoie les éventuelles erreurs. Les règles (champs requis, format de fichier supporté, fichiers SQL présents) vivent en un seul endroit, et un flux cassé échoue en CI — pas dans l'UI Composer trois jours plus tard.
 
 ## CD : déployer le DAG dans Cloud Composer, un environnement à la fois
 
