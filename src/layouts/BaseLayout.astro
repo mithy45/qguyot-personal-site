@@ -61,7 +61,8 @@ const personLd = {
     <title>{title}</title>
     <meta name="description" content={metaDesc} />
     <meta name="author" content="Quentin Guyot" />
-    <link rel="icon" href={`${base}favicon.svg`} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <link rel="canonical" href={canonical.href} />
     <link rel="alternate" hreflang="en" href={enAbs.href} />
     <link rel="alternate" hreflang="fr" href={frAbs.href} />
@@ -101,9 +102,9 @@ const personLd = {
           <a href={`${p}#about`}>{t.nav.about}</a>
           <a href={`${p}#contact`}>{t.nav.contact}</a>
           <span class="lang-switch">
-            <a href={enHref} class={lang === "en" ? "active" : ""} aria-label="English">EN</a>
+            <a href={enHref} class={lang === "en" ? "active" : ""} aria-label="EN, English">EN</a>
             <span class="sep">/</span>
-            <a href={frHref} class={lang === "fr" ? "active" : ""} aria-label="Français">FR</a>
+            <a href={frHref} class={lang === "fr" ? "active" : ""} aria-label="FR, Français">FR</a>
           </span>
           <button class="theme-toggle" type="button" aria-pressed="false" aria-label={lang === "fr" ? "Changer de thème" : "Toggle theme"} title={lang === "fr" ? "Changer de thème" : "Toggle theme"}>
             <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>

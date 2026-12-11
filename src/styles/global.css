@@ -5,7 +5,7 @@
   --fg: #16181d;
   --muted: #5b6270;
   --border: #e7e8ec;
-  --accent: #1a73e8;
+  --accent: #176ddb;
   --accent-2: #7c3aed;
   --accent-soft: #e8f0fe;
   --radius: 14px;
@@ -58,7 +58,7 @@
   --fg: #16181d;
   --muted: #5b6270;
   --border: #e7e8ec;
-  --accent: #1a73e8;
+  --accent: #176ddb;
   --accent-2: #7c3aed;
   --accent-soft: #e8f0fe;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
@@ -296,6 +296,29 @@ section:last-of-type { border-bottom: none; }
 }
 
 .hero-text p:last-child { color: var(--muted); font-size: 0.98rem; margin: 0; }
+
+/* quick credibility proof row under the hero */
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin-top: 44px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+.hero-stat { display: flex; flex-direction: column; gap: 2px; }
+.hero-stat-num {
+  font-size: 2rem;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.hero-stat-label {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 500;
+}
 
 .hero-certs-right {
   flex: none;

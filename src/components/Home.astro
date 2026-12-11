@@ -11,6 +11,10 @@ import profileImg from "../assets/profile.jpg";
 const certImages = import.meta.glob<{ default: ImageMetadata }>("../assets/certs/*.png", { eager: true });
 const certImg = (badge: string) => certImages[`../assets/certs/${badge.split("/").pop()}`].default;
 
+// Raster company logos are optimized (WebP); the Sephora SVG stays a public asset.
+const logoAssets = import.meta.glob<{ default: ImageMetadata }>("../assets/logos/*.{png,webp}", { eager: true });
+const logoFor = (logo: string) => logoAssets[`../assets/logos/${logo.split("/").pop()}`]?.default;
+
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = content[lang];
@@ -56,6 +60,11 @@ const pageTitle = lang === "en"
           </div>
         </div>
       </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><span class="hero-stat-num">{t.hero.yearsValue}</span><span class="hero-stat-label">{t.hero.yearsLabel}</span></div>
+        <div class="hero-stat"><span class="hero-stat-num">{t.hero.certsValue}</span><span class="hero-stat-label">{t.hero.certsLabel}</span></div>
+        <div class="hero-stat"><span class="hero-stat-num">{posts.length}</span><span class="hero-stat-label">{t.hero.articlesLabel}</span></div>
+      </div>
     </div>
   </section>
 
@@ -63,18 +72,28 @@ const pageTitle = lang === "en"
     <span class="logo-bar-label">{t.sections.trustedBy}</span>
     <div class="marquee">
       <div class="marquee-track">
-        {[...companies, ...companies, ...companies].map((c) => (
-          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
-            <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />
-          </a>
-        ))}
+        {[...companies, ...companies, ...companies].map((c) => {
+          const img = logoFor(c.logo);
+          return (
+            <a href={c.url} target="_blank" rel="noopener" class="marquee-item" title={c.name} aria-label={c.name}>
+              {img
+                ? <Image src={img} alt={c.name} height={72} format="webp" class="company-logo" loading="lazy" />
+                : <img src={`${base}${c.logo}`} alt={c.name} class="company-logo" loading="lazy" />}
+            </a>
+          );
+        })}
       </div>
       <div class="marquee-track" aria-hidden="true">
-        {[...companies, ...companies, ...companies].map((c) => (
-          <a href={c.url} target="_blank" rel="noopener" class="marquee-item" tabindex="-1">
-            <img src={`${base}${c.logo}`} alt="" class="company-logo" loading="lazy" />
-          </a>
-        ))}
+        {[...companies, ...companies, ...companies].map((c) => {
+          const img = logoFor(c.logo);
+          return (
+            <a href={c.url} target="_blank" rel="noopener" class="marquee-item" tabindex="-1">
+              {img
+                ? <Image src={img} alt="" height={72} format="webp" class="company-logo" loading="lazy" />
+                : <img src={`${base}${c.logo}`} alt="" class="company-logo" loading="lazy" />}
+            </a>
+          );
+        })}
       </div>
     </div>
   </div>
