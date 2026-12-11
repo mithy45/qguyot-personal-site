@@ -1,20 +1,21 @@
 ---
 title: "One greedy DAG shouldn't starve the rest — resource management in Airflow 3"
-summary: "A single heavy DAG — a big backfill, a massive fan-out, long-running tasks — can monopolize the whole environment and make every other pipeline late. Here's the toolbox to stop that, from the finest knob to the most radical: pools, priorities, concurrency limits, queues, and the one senior reflex that beats them all."
+summary: "A single heavy DAG — a large backfill, a massive fan-out, long-running tasks — can monopolize an entire environment and delay every other pipeline. Here is the full set of controls to prevent that, from the finest-grained to the most radical: pools, priorities, concurrency limits, queues, and the one practice that makes most of them unnecessary."
 date: 2026-12-06
 lang: "en"
 tag: "Platform engineering"
+tech: ["Airflow", "Cloud Composer"]
 ---
 
-Sooner or later one DAG becomes the problem child. A nightly backfill, a fan-out over ten thousand files, a handful of tasks that each run for an hour. It fills every worker slot, and suddenly your small, business-critical pipelines are stuck in the queue behind it. The scheduler isn't broken — it's doing exactly what you told it, which is *nothing in particular*.
+Sooner or later, a single DAG becomes the one that disrupts everything else: a nightly backfill, a fan-out across ten thousand files, a handful of tasks that each run for an hour. It fills every worker slot, and the small, business-critical pipelines end up queued behind it. The scheduler is not malfunctioning — it is doing exactly what it was told, which includes nothing in particular about fairness.
 
-This is the classic **noisy-neighbor** problem, and Airflow 3 gives you a precise toolbox for it. Here it is, from the finest knob to the most radical — and the one reflex that makes most of it unnecessary.
+This is the classic **noisy-neighbor** problem, and Airflow 3 provides a precise set of controls for it. They are presented here from the finest-grained to the most radical — along with the one practice that makes most of them unnecessary.
 
-## Pools: give the greedy DAG a budget
+## Pools: giving a demanding DAG a budget
 
-A **pool** is a bounded set of execution slots. Tasks assigned to a pool can only run `slots`-at-a-time; the rest wait. By default every task lands in `default_pool` (128 slots). The fix for a greedy DAG is to put *its* tasks in a **dedicated pool with a small budget**, so it can never consume more than its share.
+A **pool** is a bounded set of execution slots. A pool with *N* slots runs at most *N* of its tasks at a time; the rest wait. By default, every task lands in `default_pool` (128 slots). The remedy for a resource-hungry DAG is to place its tasks in a **dedicated pool with a small budget**, so it can never consume more than its share.
 
-Create the pool once (CLI, or via Composer):
+Create the pool once (via the CLI or Composer):
 
 ```bash
 # Airflow CLI
@@ -25,7 +26,7 @@ gcloud composer environments run my-env --location europe-west1 \
   pools set -- heavy_pool 4 "Budget for the heavy ingestion/backfill tasks"
 ```
 
-Then point the heavy tasks at it:
+Then assign the heavy tasks to it:
 
 ```python
 from airflow.providers.standard.operators.python import PythonOperator
@@ -37,22 +38,22 @@ transform = PythonOperator(
 )
 ```
 
-Even inside that budget, not all tasks are equal. A task that is genuinely expensive can claim **several slots at once** with `pool_slots`, so Airflow counts it as the heavyweight it is:
+Within that budget, not all tasks are equal. A genuinely expensive task can claim **several slots at once** with `pool_slots`, so Airflow accounts for its true weight:
 
 ```python
 heavy_merge = PythonOperator(
     task_id="heavy_merge",
     python_callable=run_merge,
     pool="heavy_pool",
-    pool_slots=4,           # this one task eats the whole 4-slot budget — it runs alone
+    pool_slots=4,           # this one task consumes the whole 4-slot budget — it runs alone
 )
 ```
 
-With `pool_slots=4` against a 4-slot pool, `heavy_merge` runs on its own and nothing else in that pool starts until it's done — a clean way to serialize a memory-hungry step without touching the rest of the environment.
+With `pool_slots=4` against a four-slot pool, `heavy_merge` runs on its own: nothing else in that pool starts until it completes — a clean way to serialize a memory-intensive step without affecting the rest of the environment.
 
-## Priorities: who goes first when slots are scarce
+## Priorities: ordering work when slots are scarce
 
-When more tasks are runnable than there are slots, `priority_weight` decides the order. Give your critical path a higher weight so it jumps the queue:
+When more tasks are runnable than there are slots, `priority_weight` determines the order. Assign a higher weight to the critical path so it is scheduled ahead of the rest:
 
 ```python
 critical = PythonOperator(
@@ -63,13 +64,13 @@ critical = PythonOperator(
 )
 ```
 
-`weight_rule="absolute"` uses the number you set literally. The default (`"downstream"`) instead adds up the weights of everything downstream — handy to prioritize whole branches, surprising if you don't know it's happening.
+`weight_rule="absolute"` uses the value literally. The default, `"downstream"`, instead sums the weights of everything downstream — useful for prioritizing entire branches, but easy to misjudge if you are unaware it is happening.
 
 ## Concurrency limits: caps at every level
 
-Pools cap a *category* of tasks. Sometimes you want to cap a *DAG* or a *single task*.
+Pools cap a *category* of tasks. Sometimes the cap belongs on a single *DAG* or a single *task*.
 
-**Per DAG** — stop one DAG from flooding the scheduler, and stop backfills from running many days at once:
+**Per DAG** — to prevent one DAG from flooding the scheduler, and to stop a backfill from running many days at once:
 
 ```python
 from airflow import DAG
@@ -86,7 +87,7 @@ with DAG(
     ...
 ```
 
-**Per task** — the big one for **dynamic task mapping**. `.expand()` can explode into thousands of parallel tasks; `max_active_tis_per_dag` throttles how many run at once without giving up the fan-out:
+**Per task** — particularly relevant for **dynamic task mapping**. `.expand()` can produce thousands of parallel tasks; `max_active_tis_per_dag` limits how many run at once without sacrificing the fan-out:
 
 ```python
 # Map over a dynamic list of input files, but never more than 5 at a time.
@@ -97,9 +98,9 @@ load = PythonOperator.partial(
 ).expand(op_args=discover_files())
 ```
 
-## Queues: send heavy work to its own workers
+## Queues: routing heavy work to dedicated workers
 
-Limiting slots still runs the heavy tasks on the *same* workers as everything else. With the Celery or Kubernetes executor you can route them to **dedicated workers** with `queue`:
+Limiting slots still runs the heavy tasks on the *same* workers as everything else. With the Celery or Kubernetes executor, they can be routed to **dedicated workers** via `queue`:
 
 ```python
 export = PythonOperator(
@@ -109,15 +110,15 @@ export = PythonOperator(
 )
 ```
 
-Now the heavy tasks live on their own machines (sized for them), and the lightweight DAGs keep humming on the default workers. When two workloads are *truly* different profiles, the cleanest isolation is a **separate Composer environment** altogether.
+The heavy tasks then run on their own machines, sized accordingly, while the lightweight DAGs continue to run on the default workers. When two workloads have genuinely different profiles, the cleanest isolation is a **separate Composer environment** altogether.
 
-On **Composer 3**, these knobs meet the environment: the number and size of workers, autoscaling, and `[core] parallelism` (the ceiling across the whole environment). Pools and `max_active_*` live *inside* that ceiling — there's no point budgeting 50 pool slots if the environment only has 12.
+On **Composer 3**, these controls meet the environment itself: the number and size of workers, autoscaling, and `[core] parallelism` (the ceiling across the whole environment). Pools and the `max_active_*` limits operate *within* that ceiling — there is no point budgeting 50 pool slots if the environment provides only 12.
 
-## The senior reflex: Airflow orchestrates, it doesn't compute
+## The decisive practice: Airflow orchestrates, it does not compute
 
-Here's the thing that makes most of the above unnecessary: **a DAG is only "greedy" when the heavy work runs on the Airflow worker itself.** It usually shouldn't. Push the compute to the engine built for it — BigQuery, Dataflow, Dataproc, a Cloud Run job — and let the worker just *wait* for it.
+The single practice that renders most of the above unnecessary: **a DAG is only resource-hungry when the heavy work runs on the Airflow worker itself** — and it usually should not. Delegate the computation to the engine built for it — BigQuery, Dataflow, Dataproc, a Cloud Run job — and let the worker simply wait for the result.
 
-And waiting should cost nothing. A **deferrable** operator hands the wait off to the triggerer and **releases its worker slot** while the external job runs:
+That wait should cost nothing. A **deferrable** operator hands the wait to the triggerer and **releases its worker slot** while the external job runs:
 
 ```python
 from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
@@ -129,24 +130,24 @@ transform = BigQueryInsertJobOperator(
 )
 ```
 
-The same pattern applies to sensors — use the async variants so a waiting task isn't sitting on a slot for hours:
+The same approach applies to sensors: use the async variants so a waiting task does not hold a slot for hours:
 
 ```python
 from airflow.providers.standard.sensors.time_delta import TimeDeltaSensorAsync
 ```
 
-Do this and the "greedy" DAG stops being greedy *on Airflow*: its tasks submit work, defer, and hold nothing. The contention problem you were about to solve with pools often just... disappears.
+With this in place, the resource-hungry DAG is no longer demanding *on Airflow itself*: its tasks submit work, defer, and hold nothing. The contention problem that pools were about to solve is frequently eliminated entirely.
 
 ## A decision order
 
-When a DAG is crowding out the others, go down this list — stop as soon as it's solved:
+When a DAG is crowding out the others, work down this list and stop as soon as the issue is resolved:
 
-1. **Is the heavy work on the worker?** Offload it (BigQuery/Dataflow/Cloud Run) and make the wait **deferrable**. Fix this first; it's usually the real cause.
-2. **Cap it** with a dedicated **pool** (and `pool_slots` for the truly heavy tasks).
+1. **Is the heavy work on the worker?** Offload it (BigQuery/Dataflow/Cloud Run) and make the wait **deferrable**. Address this first; it is usually the real cause.
+2. **Cap it** with a dedicated **pool** (and `pool_slots` for the genuinely heavy tasks).
 3. **Protect the critical path** with `priority_weight`.
 4. **Bound** the DAG (`max_active_runs`, `max_active_tasks`) and mapped tasks (`max_active_tis_per_dag`).
-5. **Isolate** with a dedicated **queue**/workers, or a separate environment when the profile is genuinely different.
+5. **Isolate** with a dedicated **queue** and workers, or a separate environment when the profile is genuinely different.
 
-I wired exactly these knobs into my config-driven Airflow DAG builder: each flow declares an optional `resources` block (pool, priority, weight rule, run limits) and the mother class applies it to the whole DAG — so capping a greedy flow is a few lines of config, not a per-task edit. See [the builder write-up](https://mithy45.github.io/qguyot-personal-site/blog/industrializing-airflow-dag-builders/) and [the repo](https://github.com/mithy45/qguyot-airflow-dag-builders).
+I wired exactly these controls into my config-driven Airflow DAG builder: each flow declares an optional `resources` block (pool, priority, weight rule, run limits) and the parent class applies it to the whole DAG — so capping a demanding flow is a few lines of configuration rather than a task-by-task change. See [the builder write-up](https://mithy45.github.io/qguyot-personal-site/blog/industrializing-airflow-dag-builders/) and [the repo](https://github.com/mithy45/qguyot-airflow-dag-builders).
 
-Pools and priorities are how you *share* an environment fairly. Offloading and deferral are how you stop needing to fight over it in the first place.
+Pools and priorities are how an environment is shared fairly. Offloading and deferral are how the need to compete for it is removed in the first place.
