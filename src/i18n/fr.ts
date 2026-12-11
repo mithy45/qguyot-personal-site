@@ -2,7 +2,7 @@ import type { Content } from "./types";
 
 export const fr: Content = {
   htmlLang: "fr",
-  metaDescription: "Quentin Guyot — Data Architect & Data Engineer GCP, 3x certifié GCP.",
+  metaDescription: "Data Architect & Data Engineer spécialisé sur Google Cloud — des pipelines de données fiables et automatisés sur BigQuery, Airflow, Dataform et Dataflow. 3× certifié GCP, à Paris.",
   nav: { whatIDo: "Expertise", blog: "Blog", about: "À propos", contact: "Contact" },
   hero: {
     kicker: "Data Architect · Data Engineer · GCP · Paris",
