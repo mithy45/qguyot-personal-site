@@ -1,8 +1,15 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import { getCollection } from "astro:content";
 import { content, localizedUrl, type Lang } from "../i18n/content";
 import { companies } from "../data/credentials";
+import profileImg from "../assets/profile.jpg";
+
+// Certification badges live in src/assets so Astro optimizes them (WebP, resized).
+const certImages = import.meta.glob<{ default: ImageMetadata }>("../assets/certs/*.png", { eager: true });
+const certImg = (badge: string) => certImages[`../assets/certs/${badge.split("/").pop()}`].default;
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -28,7 +35,7 @@ const pageTitle = lang === "en"
       <div class="hero-grid">
         <div class="hero-main">
           <div class="hero-photo">
-            <img src={`${base}profile.jpg`} alt="Quentin Guyot" width="220" height="220" />
+            <Image src={profileImg} alt="Quentin Guyot" width={440} height={440} format="webp" />
           </div>
           <div class="hero-text">
             <p class="kicker">{t.hero.kicker}</p>
@@ -44,7 +51,7 @@ const pageTitle = lang === "en"
           <span class="hero-cred-label">{t.sections.certificationsTitle}</span>
           <div class="cert-badges">
             {t.certifications.map((c) => (
-              <img src={`${base}${c.badge}`} alt={c.alt} title={c.alt} class="cert-badge-img" loading="lazy" />
+              <Image src={certImg(c.badge)} alt={c.alt} title={c.alt} width={224} height={224} format="webp" class="cert-badge-img" loading="lazy" />
             ))}
           </div>
         </div>
